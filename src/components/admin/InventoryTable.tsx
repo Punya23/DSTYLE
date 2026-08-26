@@ -34,6 +34,7 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
   const [edited, setEdited] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const [onlyProblems, setOnlyProblems] = useState(false);
 
@@ -87,10 +88,14 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
           return next;
         });
         setSaved((prev) => ({ ...prev, [skuId]: true }));
+        setFailed((prev) => ({ ...prev, [skuId]: false }));
         setTimeout(() => setSaved((prev) => ({ ...prev, [skuId]: false })), 2000);
+      } else {
+        setFailed((prev) => ({ ...prev, [skuId]: true }));
       }
     } catch (err) {
       console.error(err);
+      setFailed((prev) => ({ ...prev, [skuId]: true }));
     } finally {
       setSaving(null);
     }
@@ -244,7 +249,7 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
                           className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-[9px] font-sans tracking-luxe uppercase border border-brand-ink text-brand-ink hover:bg-brand-ink hover:text-white transition-colors disabled:opacity-50"
                         >
                           {saved[sku.id] ? <Check size={10} /> : <Save size={10} />}
-                          {saving === sku.id ? "Saving" : saved[sku.id] ? "Saved" : "Save"}
+                          {saving === sku.id ? "Saving" : saved[sku.id] ? "Saved" : failed[sku.id] ? "Failed — retry" : "Save"}
                         </button>
                       )}
                     </div>

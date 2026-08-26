@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
 import { formatDateTime, orderRef } from "@/lib/account";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { OrderTimelinePanel } from "@/components/admin/OrderTimelinePanel";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import type { OrderStatus } from "@/types";
 
 async function getOrder(id: string) {
@@ -51,28 +50,13 @@ export default async function AdminOrderDetailPage({
 
   return (
     <div className="p-4 sm:p-8">
-      <Link
-        href="/admin/orders"
-        className="inline-flex items-center gap-2 text-[11px] font-sans tracking-luxe uppercase text-[#888888] hover:text-black transition-colors mb-6"
-      >
-        <ArrowLeft size={13} /> All orders
-      </Link>
-
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
-        <div>
-          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-1">
-            Fulfilment
-          </p>
-          <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">
-            {orderRef(order.id)}
-          </h1>
-          <p className="text-[11px] font-sans text-[#888888] mt-1">
-            Placed {formatDateTime(order.createdAt)}
-            {order.paymentMethod ? ` · ${order.paymentMethod}` : ""}
-          </p>
-        </div>
-        <OrderStatusSelect orderId={order.id} currentStatus={order.status as OrderStatus} />
-      </div>
+      <AdminPageHeader
+        kicker="Fulfilment"
+        title={orderRef(order.id)}
+        description={`Placed ${formatDateTime(order.createdAt)}${order.paymentMethod ? ` · ${order.paymentMethod}` : ""}`}
+        back={{ href: "/admin/orders", label: "All orders" }}
+        action={<OrderStatusSelect orderId={order.id} currentStatus={order.status as OrderStatus} />}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 lg:gap-10">
         <OrderTimelinePanel

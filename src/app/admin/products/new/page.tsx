@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { ProductForm } from "@/components/admin/ProductForm";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export default async function NewProductPage() {
   let collections: Array<{ id: string; name: string }> = [];
@@ -16,20 +15,11 @@ export default async function NewProductPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-8">
-        <Link
-          href="/admin/products"
-          className="inline-flex items-center gap-1.5 text-[10px] font-sans tracking-luxe uppercase text-[#999] hover:text-brand-gold transition-colors mb-4"
-        >
-          <ChevronLeft size={12} /> Products
-        </Link>
-        <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">
-          New Product
-        </h1>
-        <p className="text-[11px] font-sans text-[#888888] mt-1">
-          Fill in the details below. Images are uploaded immediately on selection.
-        </p>
-      </div>
+      <AdminPageHeader
+        back={{ href: "/admin/products", label: "Products" }}
+        title="New product"
+        description="Fill in the details below. Images are uploaded immediately on selection."
+      />
 
       <ProductForm
         mode="create"

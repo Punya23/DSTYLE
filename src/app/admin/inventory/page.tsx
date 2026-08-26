@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { InventoryTable, type SKUWithProduct } from "@/components/admin/InventoryTable";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 // Plain, client-safe shape. Prisma's `Decimal` price can't cross the
 // Server→Client boundary (React warns "Only plain objects can be passed"),
@@ -37,19 +38,17 @@ export default async function AdminInventoryPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-1">Stock</p>
-          <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">Inventory</h1>
-          <p className="text-[11px] font-sans text-[#888888] mt-1">
-            Stock is tracked per size. A size at zero stops selling automatically.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Badge variant="red">Out of Stock: {outOfStock}</Badge>
-          <Badge variant="sand">Low Stock: {lowStock}</Badge>
-        </div>
-      </div>
+      <AdminPageHeader
+        kicker="Stock"
+        title="Inventory"
+        description="Stock is tracked per size. A size at zero stops selling automatically."
+        action={
+          <div className="flex items-center gap-3">
+            <Badge variant="red">Out of Stock: {outOfStock}</Badge>
+            <Badge variant="sand">Low Stock: {lowStock}</Badge>
+          </div>
+        }
+      />
 
       <InventoryTable initialSkus={skus} />
     </div>

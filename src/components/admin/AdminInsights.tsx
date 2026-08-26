@@ -103,7 +103,7 @@ export function AdminInsights() {
         </p>
       ) : data ? (
         <div className="relative">
-          <p className="font-display italic text-xl lg:text-2xl leading-snug text-white mb-5 max-w-3xl">
+          <p className="text-xl lg:text-2xl font-sans font-semibold tracking-[-0.03em] leading-snug text-white mb-5 max-w-3xl">
             {data.brief.headline}
           </p>
 

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Fraunces, Inter } from "next/font/google";
+import { Newsreader, Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/store/NavBar";
 import { Footer } from "@/components/store/Footer";
@@ -15,22 +15,31 @@ import { JsonLd } from "@/components/JsonLd";
 import { SITE, absoluteUrl } from "@/lib/seo";
 import { organizationSchema, websiteSchema } from "@/lib/structured-data";
 
-// Fraunces — a high-contrast editorial serif (optical-size axis gives it real
-// drama at display sizes while staying soft in body copy), the font
-// consistently cited as the current "sophisticated luxury fashion" pick over
-// the more generic Playfair Display. Replaces Cormorant Garamond site-wide.
-const fraunces = Fraunces({
+// Newsreader — optical-size editorial serif. More serious than Fraunces (which
+// read as "startup luxury") and more current than Playfair. Used for display
+// only; body copy and the admin panel stay sans.
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-fraunces",
+  variable: "--font-newsreader",
   display: "swap",
 });
 
-const inter = Inter({
+// Plus Jakarta Sans — the current enterprise-UI default: geometric, tabular
+// figures, and a real medium/semibold that Inter's 500 never quite delivered.
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+// IBM Plex Mono — SKU codes, order refs, and anything a staff member copies.
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
   display: "swap",
 });
 
@@ -99,8 +108,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${inter.variable}`}
-      style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
+      className={`${newsreader.variable} ${jakarta.variable} ${plexMono.variable}`}
+      style={{ fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}
     >
       <head>
         {/* Every image and reel is now served cross-origin from Cloudinary, so

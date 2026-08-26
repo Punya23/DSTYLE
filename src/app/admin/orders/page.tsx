@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/utils";
 import type { OrderStatus } from "@/types";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { OrderTrackingCell } from "@/components/admin/OrderTrackingCell";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 type OrderRow = Awaited<ReturnType<typeof prisma.order.findMany<{
   include: {
@@ -33,10 +34,7 @@ export default async function AdminOrdersPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-8">
-        <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-1">Fulfilment</p>
-        <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">Orders</h1>
-      </div>
+      <AdminPageHeader kicker="Fulfilment" title="Orders" />
 
       <div className="bg-white border border-[#e0e0e0] overflow-x-auto">
         <table className="w-full min-w-[720px]">

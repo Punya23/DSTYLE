@@ -33,9 +33,19 @@ const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefi
  *   backstops: one pathological query can no longer pin a connection for the
  *   lifetime of the instance.
  */
+function connectionString() {
+  const url = process.env.DATABASE_URL;
+  if (!url || /placeholder|your[-_]|xxx|change[-_ ]?me|example/i.test(url)) {
+    throw new Error(
+      "DATABASE_URL is missing or still a scaffold placeholder — set the Neon pooled URL before starting."
+    );
+  }
+  return url;
+}
+
 function createClient() {
   const adapter = new PrismaPg({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: connectionString(),
     max: Number(process.env.DATABASE_POOL_MAX ?? 20),
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,

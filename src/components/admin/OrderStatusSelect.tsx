@@ -35,15 +35,22 @@ export function OrderStatusSelect({
   const [status, setStatus] = useState(currentStatus);
   const [isPending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleChange = async (newStatus: OrderStatus) => {
     setStatus(newStatus);
     startTransition(async () => {
-      await fetch(`/api/admin/orders/${orderId}`, {
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
+      if (!res.ok) {
+        setFailed(true);
+        setStatus(currentStatus);
+        setTimeout(() => setFailed(false), 2500);
+        return;
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
       router.refresh();
@@ -67,7 +74,10 @@ export function OrderStatusSelect({
         ))}
       </select>
       {saved && (
-        <span className="text-[10px] font-sans text-green-600">✓</span>
+        <span className="text-[10px] font-sans text-green-600">Saved</span>
+      )}
+      {failed && (
+        <span className="text-[10px] font-sans text-red-600">Failed</span>
       )}
     </div>
   );
