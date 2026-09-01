@@ -51,6 +51,32 @@ function fullKey(namespace: CacheNamespace, key: string): string {
 }
 
 /**
+ * In-flight `fn()` calls, keyed by the same full cache key. Collapses
+ * concurrent misses into one query instead of one-per-request.
+ *
+ * Without this, a burst of concurrent requests that lands exactly on a cold
+ * key — the moment a TTL lapses, or right after an admin edit calls
+ * `invalidate()` — each see the same miss and each run `fn()` themselves,
+ * multiplying load on Postgres by however many requests were in that burst.
+ * A load test that simulated a few hundred distinct concurrent shoppers hitting
+ * an uncached catalogue query reproduced exactly this: every request still
+ * succeeded, but queued behind the connection pool for several seconds each.
+ * Per-process only — it doesn't coordinate across serverless instances — but
+ * Fluid Compute routes concurrent requests onto the same warm instance
+ * whenever it can, so this is exactly the traffic shape it protects against.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+
+function dedupe<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const existing = inFlight.get(key);
+  if (existing) return existing as Promise<T>;
+
+  const promise = fn().finally(() => inFlight.delete(key));
+  inFlight.set(key, promise);
+  return promise;
+}
+
+/**
  * Return the cached value for `key`, or compute it with `fn`, store it, and
  * return that.
  *
@@ -63,10 +89,9 @@ export async function cached<T>(
   ttlSec: number,
   fn: () => Promise<T>
 ): Promise<T> {
-  const client = redis();
-  if (!client) return fn();
-
   const k = fullKey(namespace, key);
+  const client = redis();
+  if (!client) return dedupe(k, fn);
 
   try {
     const hit = await client.get<T>(k);
@@ -75,10 +100,10 @@ export async function cached<T>(
     if (hit !== null && hit !== undefined) return hit;
   } catch (err) {
     console.error(`[cache] read failed for ${k}:`, err);
-    return fn();
+    return dedupe(k, fn);
   }
 
-  const value = await fn();
+  const value = await dedupe(k, fn);
 
   try {
     await client.set(k, value, { ex: ttlSec });

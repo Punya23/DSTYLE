@@ -214,6 +214,15 @@ model Product {
   wishlist       WishlistItem[]
   recentlyViewed RecentlyViewed[]
   reviews        Review[]
+
+  // Every storefront read filters `isVisible`, and most also sort by
+  // `createdAt` (homepage rails, /api/products, admin list) or filter by
+  // `collectionId` (related products, collection pages). Postgres does not
+  // index foreign keys automatically, so without these two the whole table
+  // is a seq scan on every catalogue page once it's bigger than a handful of
+  // rows — invisible at demo-catalogue size, a real cost once it isn't.
+  @@index([isVisible, collectionId])
+  @@index([isVisible, createdAt(sort: Desc)])
 }
 
 model SKU {
