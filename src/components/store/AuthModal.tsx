@@ -122,14 +122,26 @@ export function AuthModal() {
     setLoading(null);
   }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     close();
     // Clear the one-shot query flags so re-mounting doesn't re-open the modal.
     if (searchParams.has("authRequired") || searchParams.has("verified") || searchParams.has("verifyError")) {
       router.replace(window.location.pathname);
     }
     setTimeout(reset, 300);
-  };
+  }, [close, reset, router, searchParams]);
+
+  // Every other overlay in the app (Modal, SearchOverlay, FilterDrawer, the
+  // nav drawers) dismisses on Escape; this one is hand-rolled rather than
+  // built on the shared <Modal>, so it needs the same listener explicitly.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, handleClose]);
 
   const switchMode = (next: Mode) => {
     setMode(next);

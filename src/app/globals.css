@@ -31,11 +31,12 @@
   --color-brand-charcoal: #211c17;
 
   /* ------------------------------------------------------------------ */
-  /* Type — one display serif, one sans, wired to next/font variables    */
+  /* Type — editorial serif for display, geometric sans for UI           */
   /* ------------------------------------------------------------------ */
-  --font-serif: var(--font-fraunces), "Fraunces", Georgia, serif;
-  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
+  --font-serif: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Spacing */
   --spacing-nav: 76px;
@@ -79,8 +80,10 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.6;
   font-weight: 400;
+  letter-spacing: -0.011em;
+  font-feature-settings: "ss01" 1, "kern" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -94,36 +97,41 @@ body {
 .font-display,
 .font-serif {
   font-family: var(--font-display);
-  font-weight: 300;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-feature-settings: "opsz" 72, "kern" 1;
 }
 .font-sans {
   font-family: var(--font-sans);
 }
+.font-mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1;
+}
 
 /* Fluid display scale — used consistently for section titles.
-   Deliberately restrained: oversized display type reads as a landing page, not
-   a store. Italic is reserved for the hero and brand-story, never commerce. */
+   Roman by default. Italic is reserved for the hero, brand-story and the
+   wordmark — commerce surfaces (prices, product names, admin) stay sans. */
 .display-1 {
   font-family: var(--font-display);
-  font-weight: 300;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  font-size: clamp(2.25rem, 5.5vw, 5rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  font-size: clamp(2.25rem, 5.5vw, 4.75rem);
 }
 .display-2 {
   font-family: var(--font-display);
-  font-weight: 300;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
-  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  font-size: clamp(1.85rem, 3.4vw, 2.85rem);
 }
 .display-3 {
   font-family: var(--font-display);
-  font-weight: 300;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  font-size: clamp(1.3rem, 2.4vw, 2rem);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.016em;
+  font-size: clamp(1.3rem, 2.4vw, 1.85rem);
 }
 
 /* Eyebrow / kicker — the ONLY small-caps label style across the site */

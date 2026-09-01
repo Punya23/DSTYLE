@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
 import { formatDate, orderRef } from "@/lib/account";
 import { ReturnStatusSelect } from "@/components/admin/ReturnStatusSelect";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 async function getReturns() {
   try {
@@ -29,12 +30,7 @@ export default async function AdminReturnsPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-8">
-        <p className="mb-1 text-[10px] font-sans tracking-luxe uppercase text-brand-gold">
-          After-sales
-        </p>
-        <h1 className="font-display italic text-3xl text-brand-ink lg:text-4xl">Returns</h1>
-      </div>
+      <AdminPageHeader kicker="After-sales" title="Returns" />
 
       <div className="overflow-x-auto border border-[#e0e0e0] bg-white">
         <table className="w-full min-w-[820px]">

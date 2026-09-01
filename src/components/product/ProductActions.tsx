@@ -217,6 +217,17 @@ export function ProductActions({
               type="button"
               disabled={!size.available}
               aria-disabled={!size.available}
+              // Without this, the accessible name is just the button's text
+              // content — "S" and a visually-block "Low" caption collapse
+              // into one run for assistive tech ("SLow"), losing the meaning
+              // the sighted layout carries.
+              aria-label={
+                !size.available
+                  ? `Size ${size.size}, unavailable`
+                  : size.lowStock
+                    ? `Size ${size.size}, low stock`
+                    : `Size ${size.size}`
+              }
               onClick={() => {
                 setSelectedSize(size.size);
                 // A new variant carries its own stock, so the count starts over

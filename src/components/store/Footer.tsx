@@ -4,14 +4,15 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { MagneticButton } from "@/components/ui/aceternity/magnetic-button";
+import { NewsletterSignup } from "@/components/store/NewsletterSignup";
 
 const FOOTER_NAV = {
   Shop: [
     { label: "All Collections", href: "/collections" },
-    { label: "Bridal", href: "/collections?collection=bridal" },
-    { label: "Festive", href: "/collections?collection=festive" },
-    { label: "Cocktail", href: "/collections?collection=cocktail" },
-    { label: "Pret", href: "/collections?collection=pret" },
+    { label: "Bridal", href: "/collections/bridal" },
+    { label: "Festive", href: "/collections/festive" },
+    { label: "Cocktail", href: "/collections/cocktail" },
+    { label: "Pret", href: "/collections/pret" },
     { label: "New Arrivals", href: "/collections?tags=new" },
     { label: "Style Quiz", href: "/style-quiz" },
   ],
@@ -82,6 +83,7 @@ export function Footer() {
             <p className="mt-5 text-[12px] font-sans text-white/45 leading-[1.8] max-w-[280px]">
               Indian couture for the modern woman. Crafted with intention, worn with grace.
             </p>
+            <NewsletterSignup />
             <div className="mt-7 pt-7 border-t border-white/[0.08]">
               <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold/70 mb-3">
                 Follow

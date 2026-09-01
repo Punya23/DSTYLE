@@ -15,6 +15,15 @@ export function TrackProductView({ productId }: { productId: string }) {
 interface StripProps {
   /** Omit this product from the strip — usually the page you're already on. */
   excludeId?: string;
+  /**
+   * Omit these too — typically the IDs already on screen in another rail
+   * (e.g. the PDP's "You may also like"). `ProductCard` gives every card a
+   * `product-<id>` view-transition name, and two live instances of the same
+   * name on one page throws and silently disables View Transitions for the
+   * whole page, so a product repeated across rails is a functional bug, not
+   * just a visual one.
+   */
+  excludeIds?: string[];
   limit?: number;
   title?: string;
   className?: string;
@@ -26,12 +35,15 @@ interface StripProps {
  */
 export function RecentlyViewedStrip({
   excludeId,
+  excludeIds,
   limit = 8,
   title = "Recently Viewed",
   className,
 }: StripProps) {
   const { products } = useRecentlyViewed();
-  const items = products.filter((p) => p.id !== excludeId).slice(0, limit);
+  const excluded = new Set(excludeIds);
+  if (excludeId) excluded.add(excludeId);
+  const items = products.filter((p) => !excluded.has(p.id)).slice(0, limit);
 
   if (items.length === 0) return null;
 

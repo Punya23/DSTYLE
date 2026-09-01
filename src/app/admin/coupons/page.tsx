@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { CouponManager, type AdminCoupon } from "@/components/admin/CouponManager";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 /** Decimals and Dates can't cross the server→client boundary as-is. */
 async function getCoupons(): Promise<AdminCoupon[]> {
@@ -40,15 +41,11 @@ export default async function AdminCouponsPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-8">
-        <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-1">
-          Promotions
-        </p>
-        <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">Coupons</h1>
-        <p className="text-[11px] font-sans text-[#888888] mt-1">
-          {live} live · {redeemed} total redemption{redeemed === 1 ? "" : "s"}
-        </p>
-      </div>
+      <AdminPageHeader
+        kicker="Promotions"
+        title="Coupons"
+        description={`${live} live · ${redeemed} total redemption${redeemed === 1 ? "" : "s"}`}
+      />
 
       <CouponManager initial={coupons} />
     </div>

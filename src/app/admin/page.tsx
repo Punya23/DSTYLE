@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
 import { RevenueAreaChart, HorizontalBars } from "@/components/admin/AdminCharts";
 import { AdminInsights } from "@/components/admin/AdminInsights";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import type { OrderStatus } from "@/types";
 
 const PAID: OrderStatus[] = ["PAID", "PACKED", "SHIPPED", "DELIVERED"];
@@ -123,10 +124,7 @@ export default async function AdminDashboard() {
 
   return (
     <div className="p-6 lg:p-8">
-      <div className="mb-8">
-        <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-1">Overview</p>
-        <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">Dashboard</h1>
-      </div>
+      <AdminPageHeader kicker="Overview" title="Dashboard" />
 
       {/* AI insights — reads the live metrics and briefs the owner */}
       <AdminInsights />

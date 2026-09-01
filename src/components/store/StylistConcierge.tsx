@@ -168,6 +168,18 @@ export function StylistConcierge() {
     scrollToBottom();
   }, [messages, typing]);
 
+  // Every other overlay in the app (Modal, SearchOverlay, FilterDrawer, the
+  // nav drawers) dismisses on Escape; this panel is hand-rolled rather than
+  // built on the shared <Modal>, so it needs the same listener explicitly.
+  useEffect(() => {
+    if (!stylistOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeStylist();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stylistOpen, closeStylist]);
+
   const dismissNudge = () => {
     setNudge(false);
     setNudgeDone(true);

@@ -582,6 +582,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <TrackProductView productId={product.id} />
       <RecentlyViewedStrip
         excludeId={product.id}
+        excludeIds={related.map((r) => r.id)}
         className="px-4 sm:px-6 md:px-8 lg:px-12 py-14"
       />
 

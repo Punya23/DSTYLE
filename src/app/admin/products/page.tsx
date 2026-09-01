@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 type ProductRow = Awaited<ReturnType<typeof prisma.product.findMany<{
   include: {
@@ -35,18 +36,18 @@ export default async function AdminProductsPage() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-1">Catalogue</p>
-          <h1 className="font-display italic text-3xl lg:text-4xl text-brand-ink">Products</h1>
-        </div>
-        <Link href="/admin/products/new">
-          <Button size="sm">
-            <Plus size={14} className="mr-1" />
-            Add Product
-          </Button>
-        </Link>
-      </div>
+      <AdminPageHeader
+        kicker="Catalogue"
+        title="Products"
+        action={
+          <Link href="/admin/products/new">
+            <Button size="sm">
+              <Plus size={14} className="mr-1" />
+              Add Product
+            </Button>
+          </Link>
+        }
+      />
 
       <div className="bg-white border border-[#e0e0e0] overflow-x-auto">
         <table className="w-full min-w-[640px]">
