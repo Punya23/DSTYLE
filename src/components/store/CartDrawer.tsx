@@ -28,6 +28,18 @@ export function CartDrawer() {
 
   const { quote, loading, couponError, problems } = useCartQuote();
 
+  // Every other overlay in the app (Modal, SearchOverlay, FilterDrawer, the
+  // nav drawers) dismisses on Escape; this one is hand-rolled rather than
+  // built on the shared <Modal>, so it needs the same listener explicitly.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeCart();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, closeCart]);
+
   // Pull the signed-in shopper's parked items in once the drawer is opened.
   useEffect(() => {
     if (!isOpen) return;

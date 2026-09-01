@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import Image from "next/image";
@@ -141,6 +141,22 @@ export function ProductGallery({
   const next = useCallback(() => {
     setLightboxIndex((i) => (i + 1) % slides.length);
   }, [slides.length]);
+
+  // Every other overlay in the app (Modal, SearchOverlay, FilterDrawer, the
+  // nav drawers) dismisses on Escape; this lightbox is hand-rolled rather than
+  // built on the shared <Modal>, so it needs the same listener explicitly.
+  // Arrow keys ride along — standard lightbox behaviour once a keyboard
+  // listener is there anyway.
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") prev();
+      else if (e.key === "ArrowRight") next();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxOpen, closeLightbox, prev, next]);
 
   if (slides.length === 0) {
     return (
