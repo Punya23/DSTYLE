@@ -1,25 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { productSchema, productScalars } from "@/lib/product-schema";
-import { invalidate } from "@/lib/cache";
-
-async function refreshStorefront() {
-  revalidatePath("/");
-  revalidatePath("/collections");
-  // Product pages are prerendered on a 5-minute window (see `revalidate` in
-  // `app/products/[slug]/page.tsx`). Passing "page" clears every slug under the
-  // dynamic segment, which is what an edit to any one product needs — the piece
-  // itself, plus the related-products rail on its collection siblings.
-  revalidatePath("/products/[slug]", "page");
-  // `revalidatePath` only clears this deployment's rendered pages. The shared
-  // Redis copy of /api/products has to be dropped separately or the client-side
-  // catalogue keeps serving the pre-edit rows for the rest of its TTL.
-  await invalidate("products");
-  await invalidate("collections");
-}
+import { refreshStorefront } from "@/lib/storefront-revalidate";
 
 function isAdmin(role: string | undefined) {
   return role === "ADMIN" || role === "STAFF";

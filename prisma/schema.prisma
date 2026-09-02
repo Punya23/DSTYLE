@@ -386,6 +386,14 @@ model OrderItem {
   order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   sku         SKU          @relation(fields: [skuId], references: [id])
   returnItems ReturnItem[]
+
+  // Every order detail view, payment confirmation (`confirmPaidOrder`), and
+  // returns lookup loads items via `Order.include.items`, which Prisma runs
+  // as a second query filtered on `orderId`. This table is append-only and
+  // grows faster than `Order` itself (multiple items per order), so an
+  // unindexed foreign key here is the same "fine at demo scale, a seq scan
+  // over the whole order history once it isn't" issue `Product` already hit.
+  @@index([orderId])
 }
 
 /// Discount code. Admin-authored; validated server-side on every quote and

@@ -13,7 +13,10 @@ export const productCardSelect = {
   basePrice: true,
   mrp: true,
   tags: true,
-  images: { orderBy: { sortOrder: "asc" } },
+  // `ProductCard` reads at most 2 (primary + one hover swap) — see its
+  // `images.find(...)` calls. Capping here, not just trusting callers to
+  // slice afterward, is the point of centralising this select at all.
+  images: { orderBy: { sortOrder: "asc" }, take: 2 },
   skus: true,
   collection: { select: { id: true, name: true, slug: true } },
 } satisfies Prisma.ProductSelect;

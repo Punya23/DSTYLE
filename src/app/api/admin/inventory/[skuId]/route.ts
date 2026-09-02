@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { refreshStorefront } from "@/lib/storefront-revalidate";
 
 /**
  * Stock is the usual edit; `isActive` is the manual kill-switch for pulling a
@@ -36,6 +37,12 @@ export async function PATCH(
       where: { id: skuId },
       data,
     });
+
+    // Stock and `isActive` are both served straight off the cached
+    // `/api/products` payload and the prerendered PDP — without this, a piece
+    // just marked out of stock stays biddable to shoppers for the rest of the
+    // cache TTL / revalidation window.
+    await refreshStorefront();
 
     return NextResponse.json({ success: true, sku: updated });
   } catch (err) {

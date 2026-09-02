@@ -14,10 +14,20 @@ type OrderRow = Awaited<ReturnType<typeof prisma.order.findMany<{
   };
 }>>>[number];
 
+// This page has no pagination UI yet, so the cap below is the only thing
+// standing between it and fetching + rendering every order the store has
+// ever taken, with a 3-table-deep include, on every load. Fine at launch
+// volume; without a ceiling it degrades linearly forever with no natural
+// limit. Raise this (or replace it with real pagination/search) once order
+// history regularly runs past it — 300 recent orders is comfortably more
+// than a boutique catalogue needs day-to-day, not a hard product limit.
+const MAX_ORDERS_RENDERED = 300;
+
 async function getOrders(): Promise<OrderRow[]> {
   try {
     return await prisma.order.findMany({
       orderBy: { createdAt: "desc" },
+      take: MAX_ORDERS_RENDERED,
       include: {
         user: { select: { name: true, email: true, phone: true } },
         items: { include: { sku: { include: { product: { select: { name: true } } } } } },

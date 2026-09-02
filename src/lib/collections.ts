@@ -30,7 +30,9 @@ export async function getCollectionsData(
           ...(tags && tags.length > 0 ? { tags: { hasSome: tags } } : {}),
         },
         include: {
-          images: { orderBy: { sortOrder: "asc" } },
+          // Rendered as `ProductCard`s, which read at most 2 images each —
+          // same reasoning as the homepage rails and related-products query.
+          images: { orderBy: { sortOrder: "asc" }, take: 2 },
           skus: true,
           collection: { select: { id: true, name: true, slug: true } },
         },

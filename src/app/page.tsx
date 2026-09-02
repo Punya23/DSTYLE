@@ -54,7 +54,11 @@ function fetchHomeRecords() {
       where: { isVisible: true },
       take: PRODUCT_POOL,
       include: {
-        images: { orderBy: { sortOrder: "asc" } },
+        // `ProductCard` only ever reads the primary image plus one non-video
+        // secondary (for the hover swap) — see its `images.find(...)` calls.
+        // Pulling every image for up to 48 products fetched rows this page
+        // never renders; `/api/products` already caps at the same number.
+        images: { orderBy: { sortOrder: "asc" }, take: 2 },
         skus: true,
         collection: { select: { id: true, name: true, slug: true } },
       },

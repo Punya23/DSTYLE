@@ -107,8 +107,10 @@ async function getRelatedFromDb(productId: string, collectionId: string | null) 
     },
     take: 4,
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
-      videos: { orderBy: { sortOrder: "asc" } },
+      // These 4 products only ever render as `ProductCard`s in "You may also
+      // like", which reads at most 2 images and never touches video — same
+      // reasoning as the homepage rails' query.
+      images: { orderBy: { sortOrder: "asc" }, take: 2 },
       skus: { orderBy: [{ sortOrder: "asc" }, { size: "asc" }] },
       collection: { select: { id: true, name: true, slug: true } },
     },

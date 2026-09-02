@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
 import { productSchema, productScalars } from "@/lib/product-schema";
-import { invalidate } from "@/lib/cache";
+import { refreshStorefront } from "@/lib/storefront-revalidate";
 
 function isAdmin(role: string | undefined) {
   return role === "ADMIN" || role === "STAFF";
@@ -94,16 +93,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Refresh the storefront so the new product appears immediately. The Redis
-    // copy has to be dropped alongside the rendered pages — `revalidatePath`
-    // knows nothing about it.
-    revalidatePath("/");
-    revalidatePath("/collections");
-    // The new piece belongs in the related-products rail of everything already
-    // prerendered in its collection.
-    revalidatePath("/products/[slug]", "page");
-    await invalidate("products");
-    await invalidate("collections");
+    // Refresh the storefront so the new product appears immediately.
+    await refreshStorefront();
 
     return NextResponse.json({ product }, { status: 201 });
   } catch (err) {

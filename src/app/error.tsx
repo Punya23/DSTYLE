@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 
 export default function Error({
   error,
@@ -11,7 +12,10 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Surface the error for logging/monitoring.
+    // A no-op when Sentry isn't configured (SENTRY_ENABLED=false), so this is
+    // always safe to call. Without it, every error this boundary catches —
+    // the ones that actually reached a shopper — was invisible in Sentry.
+    Sentry.captureException(error);
     console.error(error);
   }, [error]);
 
