@@ -1,14 +1,15 @@
 "use client";
 
 import {
-  startTransition,
+  Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -35,6 +36,24 @@ gsap.registerPlugin(ScrollTrigger);
 
 /** How long to wait after the last facet tap before writing the URL. */
 const URL_SYNC_DELAY = 220;
+
+/**
+ * Reports changes to the URL's `tags`. A "New Arrivals" link followed from
+ * `/collections` itself only changes the query string, so the page below never
+ * remounts and its mount-time seeding never sees the new value.
+ *
+ * Separate, and rendered in its own Suspense boundary, because
+ * `useSearchParams` suspends during prerender: here that costs an empty leaf,
+ * in the page component it would cost the whole product grid.
+ */
+function TagsParamWatcher({ onChange }: { onChange: () => void }) {
+  const tags = useSearchParams().get("tags");
+  const notify = useEffectEvent(onChange);
+  useEffect(() => {
+    notify();
+  }, [tags]);
+  return null;
+}
 
 interface CollectionsPageClientProps {
   /** Everything the server fetched for this collection — filtering is client-side. */
@@ -103,17 +122,30 @@ export function CollectionsPageClient({
       cancelSync();
       syncTimer.current = window.setTimeout(() => {
         syncTimer.current = null;
-        // Read live so params we don't own (`tags`, campaign codes) survive.
+        // Read live so params we don't own (campaign codes) survive.
         const query = queryFromFilters(window.location.search, nextFilters, nextSort);
-        startTransition(() => {
-          router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-        });
+        // Native history, not `router.replace`: nothing here needs the server,
+        // and after a direct load of `/collections?size=M` the router resolves
+        // plain `/collections` back to that first URL (its route cache keeps
+        // the query string), so the last filter could never leave the URL.
+        window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
       }, URL_SYNC_DELAY);
     },
-    [cancelSync, pathname, router]
+    [cancelSync, pathname]
   );
 
   useEffect(() => cancelSync, [cancelSync]);
+
+  const handleTagsParam = () => {
+    const query = window.location.search;
+    const next = filtersFromQuery(query);
+    // Already in step: the initial seed, or the URL catching up with a chip
+    // removed here. Re-seeding then could undo a facet tapped in the meantime.
+    if (next.tags.join() === filters.tags.join()) return;
+    cancelSync();
+    setFilters(next);
+    setSort(sortFromQuery(query));
+  };
 
   const handleFilters = useCallback(
     (next: FilterState) => {
@@ -141,16 +173,21 @@ export function CollectionsPageClient({
   // are dropped on the way — the next collection's facets are a different set.
   const setCollection = useCallback(
     (slug: string) => {
+      const base = slug === "all" ? "/collections" : `/collections/${slug}`;
+      // The tab already open: no page to load, so this is "show everything".
+      if (base === pathname) {
+        handleClear();
+        return;
+      }
       cancelSync();
       const params = new URLSearchParams(window.location.search);
-      for (const key of ["collection", "size", "color", "fabric", "price", "stock"]) {
+      for (const key of ["collection", "size", "color", "fabric", "price", "stock", "tags"]) {
         params.delete(key);
       }
       const query = params.toString();
-      const base = slug === "all" ? "/collections" : `/collections/${slug}`;
       router.push(query ? `${base}?${query}` : base);
     },
-    [cancelSync, router]
+    [cancelSync, handleClear, pathname, router]
   );
 
   /* ---------------------------------------------------------------- */
@@ -198,6 +235,10 @@ export function CollectionsPageClient({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <TagsParamWatcher onChange={handleTagsParam} />
+      </Suspense>
+
       {/* Collection tabs — horizontally scrollable on mobile, never wrapping */}
       <div className="shell pt-4 sm:pt-6">
         <div className="-mx-1 overflow-x-auto hide-scrollbar">

@@ -70,6 +70,11 @@ export interface FilterState {
   /** One of `PRICE_RANGES.value`; "" means no price filter. */
   price: string;
   inStock: boolean;
+  /**
+   * Merchandising tags ("new"). Set by links such as `/collections?tags=new`
+   * rather than by a control in the drawer, and cleared through its chip.
+   */
+  tags: string[];
 }
 
 export const EMPTY_FILTERS: FilterState = {
@@ -78,6 +83,7 @@ export const EMPTY_FILTERS: FilterState = {
   fabrics: [],
   price: "",
   inStock: false,
+  tags: [],
 };
 
 /* ------------------------------------------------------------------ */
@@ -149,6 +155,7 @@ type FacetKey = "sizes" | "colors" | "fabrics" | "price" | "inStock";
  * else you've already chosen*, which is not the same as the current result set.
  */
 function matches(p: Product, f: FilterState, except?: FacetKey): boolean {
+  if (f.tags.length > 0 && !f.tags.some((t) => p.tags.includes(t))) return false;
   if (except !== "price" && !inPriceBand(p, f.price)) return false;
   if (except !== "inStock" && f.inStock && !hasStock(p)) return false;
   if (except !== "sizes" && f.sizes.length > 0) {
@@ -192,7 +199,8 @@ export function activeFilterCount(f: FilterState): number {
     f.colors.length +
     f.fabrics.length +
     (f.price ? 1 : 0) +
-    (f.inStock ? 1 : 0)
+    (f.inStock ? 1 : 0) +
+    f.tags.length
   );
 }
 
@@ -217,6 +225,7 @@ export function filtersFromQuery(query: string): FilterState {
     // produce a filter the UI has no way to clear.
     price: PRICE_RANGES.some((r) => r.value !== "" && r.value === price) ? price : "",
     inStock: p.get("stock") === "1",
+    tags: splitList(p.get("tags")),
   };
 }
 
@@ -227,7 +236,7 @@ export function sortFromQuery(query: string): string {
 
 /**
  * Merge the filter state into an existing query string, preserving anything we
- * don't own (`tags`, campaign params). Empty values are deleted rather than
+ * don't own (campaign params). Empty values are deleted rather than
  * written as `key=`, so a cleared view has a clean, canonical URL.
  */
 export function queryFromFilters(query: string, f: FilterState, sort: string): string {
@@ -241,6 +250,7 @@ export function queryFromFilters(query: string, f: FilterState, sort: string): s
   set("fabric", f.fabrics.join(","));
   set("price", f.price);
   set("stock", f.inStock ? "1" : "");
+  set("tags", f.tags.join(","));
   set("sort", sort === DEFAULT_SORT ? "" : sort);
   return p.toString();
 }
@@ -258,6 +268,13 @@ export interface FilterChip {
 
 export function filterChips(f: FilterState): FilterChip[] {
   const chips: FilterChip[] = [];
+  for (const t of f.tags) {
+    chips.push({
+      key: `tag:${t}`,
+      label: t === "new" ? "New Arrivals" : t,
+      next: { ...f, tags: f.tags.filter((v) => v !== t) },
+    });
+  }
   for (const s of f.sizes) {
     chips.push({
       key: `size:${s}`,

@@ -7,14 +7,12 @@ export interface CollectionsData {
 }
 
 /**
- * Products for the collections browser, optionally narrowed to one collection
- * or a set of tags. Shared by `/collections` and `/collections/[slug]` so the
- * two routes can never drift apart in what they show.
+ * Products for the collections browser, optionally narrowed to one collection.
+ * Shared by `/collections` and `/collections/[slug]` so the two routes can never
+ * drift apart in what they show. Every other facet, `tags` included, is applied
+ * in the browser by `applyFilters`.
  */
-export async function getCollectionsData(
-  collectionSlug?: string,
-  tags?: string[]
-): Promise<CollectionsData> {
+export async function getCollectionsData(collectionSlug?: string): Promise<CollectionsData> {
   try {
     const [collections, rawProducts] = await Promise.all([
       prisma.collection.findMany({
@@ -27,7 +25,6 @@ export async function getCollectionsData(
           ...(collectionSlug && collectionSlug !== "all"
             ? { collection: { slug: collectionSlug } }
             : {}),
-          ...(tags && tags.length > 0 ? { tags: { hasSome: tags } } : {}),
         },
         include: {
           // Rendered as `ProductCard`s, which read at most 2 images each —
