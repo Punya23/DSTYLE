@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getPocProductBySlug, getRelatedPocProducts } from "@/lib/poc-products";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductActions, ProductMobileBar } from "@/components/product/ProductActions";
+import { CraftExplorer } from "@/components/product/CraftExplorer";
 import { ProductTrust } from "@/components/product/ProductTrust";
 import { ProductOffers, type StoreOffer } from "@/components/product/ProductOffers";
 import {
@@ -14,9 +15,11 @@ import {
   type TabSize,
   type TabSpec,
 } from "@/components/product/ProductTabs";
+import { AppointmentButton } from "@/components/store/AppointmentButton";
 import { ProductRail } from "@/components/store/ProductRail";
 import { TrackProductView, RecentlyViewedStrip } from "@/components/store/RecentlyViewed";
 import { JsonLd } from "@/components/JsonLd";
+import { CRAFT } from "@/data/craft";
 import { RETURN_WINDOW_DAYS } from "@/lib/account";
 import { fromPrice } from "@/lib/inventory";
 import { discountPercent } from "@/lib/pricing";
@@ -25,6 +28,18 @@ import { getStoreConfig } from "@/lib/settings";
 import { productSchema, breadcrumbSchema } from "@/lib/structured-data";
 import { formatPrice } from "@/lib/utils";
 import type { ProductImage, ProductVideo, SKU, Product } from "@/types";
+
+/**
+ * Two reels are attached to the wrong garment in the catalogue: one shows a
+ * silver sequinned lehenga on the gold Tassel-Work page, the other a red bridal
+ * lehenga on the teal Mirror-Work page. A customer must not be shown a different
+ * piece from the one they are buying, so the pages skip them. Remove this once
+ * the two rows are deleted or re-assigned in the admin panel.
+ */
+const MISFILED_CLIPS: Record<string, string> = {
+  "tassel-work-lehenga": "/hero/hero.mp4",
+  "auspicious-hue-lehenga": "/products/festive-lehenga.mp4",
+};
 
 /** `null` stays `null`; a Prisma `Decimal` becomes a plain number. */
 function toMoney(v: unknown): number | null {
@@ -338,7 +353,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const serializedSkus: SKU[] = fromPoc
     ? (product.skus as SKU[])
     : serializeSkus(product.skus as Array<{ price: unknown } & Record<string, unknown>>);
-  const images = product.images as ProductImage[];
+  const images = (product.images as ProductImage[]).filter((i) => MISFILED_CLIPS[product.slug] !== i.url);
   // POC fixtures predate product video, so the field is simply absent there.
   const videos = ((product as { videos?: ProductVideo[] }).videos ?? []) as ProductVideo[];
   const primaryImage = images.find((i) => i.isPrimary) ?? images[0];
@@ -445,89 +460,63 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     // The floor clears the sticky mobile buy bar *and* the iOS home indicator
     // underneath it, so the last strip is never trapped behind the bar.
-    <div className="pt-[64px] sm:pt-[72px] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-16 bg-brand-ivory">
+    <div className="bg-brand-ivory pt-[var(--chrome-h,100px)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pt-[var(--chrome-h,112px)] lg:pb-0">
       <JsonLd data={jsonLd} />
-      {/* Breadcrumb */}
-      <nav
-        aria-label="Breadcrumb"
-        className="px-4 sm:px-6 lg:px-12 py-3.5 sm:py-4 overflow-x-auto hide-scrollbar"
-      >
-        <div className="w-full flex items-center gap-2 sm:gap-2.5 text-[10px] sm:text-[11px] font-sans tracking-wide text-[#888] whitespace-nowrap">
-          <Link href="/" transitionTypes={["nav-back"]} className="hover:text-brand-gold transition-colors duration-300">
-            Home
-          </Link>
-          <span className="text-brand-champagne">/</span>
-          <Link href="/collections" transitionTypes={["nav-back"]} className="hover:text-brand-gold transition-colors duration-300">
-            Collections
-          </Link>
-          {product.collection && (
-            <>
-              <span className="text-brand-champagne">/</span>
-              <Link
-                href={`/collections?collection=${collectionSlug}`}
-                className="hover:text-brand-gold transition-colors duration-300 capitalize"
-              >
-                {product.collection.name}
-              </Link>
-            </>
-          )}
-          <span className="text-brand-champagne">/</span>
-          <span className="text-brand-ink truncate max-w-[140px] sm:max-w-none">{product.name}</span>
-        </div>
-      </nav>
 
-      <div className="px-4 sm:px-6 md:px-8 lg:px-12 py-6 sm:py-10 md:py-12 lg:py-16">
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 lg:gap-16 xl:gap-24">
-          <ProductGallery
-            images={images}
-            videos={videos}
-            productName={product.name}
-            transitionName={`product-${product.id}`}
-          />
+      {/* Private Boutique: photographs on the left three-fifths, one quiet
+          purchase panel that stays beside them on the right. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <ProductGallery images={images} videos={videos} productName={product.name} transitionName={`product-${product.id}`} />
 
-          <div className="min-w-0 md:sticky md:top-[92px] lg:top-[104px] md:self-start space-y-6 md:space-y-8">
-            <div>
-              {product.collection && (
-                <Link
-                  href={`/collections?collection=${collectionSlug}`}
-                  className="group inline-flex min-h-11 sm:min-h-0 items-center gap-3 text-[10px] sm:text-[11px] font-sans tracking-luxe uppercase text-brand-gold hover:text-brand-gold-deep transition-colors duration-300"
-                >
-                  <span className="h-px w-7 gold-rule-solid opacity-70 transition-all duration-500 group-hover:w-10" />
-                  {product.collection.name}
-                </Link>
-              )}
-              {/* Upright, never italic — italic is the hero's, not commerce's. */}
-              <h1 className="display-2 not-italic text-brand-ink text-balance mt-3.5">
-                {product.name}
-              </h1>
-
-              {/* Wraps rather than overflows: at 320px the price, its compare-at
-                  and the saving chip do not fit on one line. */}
-              <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-                <span className="font-display text-[1.75rem] sm:text-[2rem] leading-none text-brand-ink tabular-nums">
-                  {formatPrice(price)}
-                </span>
-                {savedPercent != null && mrp != null && (
-                  <>
-                    <span className="price-was font-sans text-[13px] sm:text-sm tabular-nums">
-                      {formatPrice(mrp)}
-                    </span>
-                    <span className="badge badge-sale">{savedPercent}% OFF</span>
-                  </>
+        <div className="px-5 pt-6 sm:px-8 lg:px-[clamp(2rem,4vw,4.5rem)] lg:pt-8 lg:pb-16">
+          <div className="lg:sticky lg:top-[100px]">
+            <nav aria-label="Breadcrumb" className="font-sans text-[13px] text-brand-ink-soft">
+              <ol className="flex flex-wrap gap-x-2">
+                <li>
+                  <Link href="/collections" transitionTypes={["nav-back"]} className="inline-flex min-h-11 items-center hover:text-brand-ink lg:min-h-8">
+                    Collections
+                  </Link>
+                </li>
+                {product.collection && (
+                  <li className="flex items-center gap-x-2">
+                    <span aria-hidden>/</span>
+                    <Link href={`/collections/${collectionSlug}`} transitionTypes={["nav-back"]} className="inline-flex min-h-11 items-center hover:text-brand-ink lg:min-h-8">
+                      {product.collection.name}
+                    </Link>
+                  </li>
                 )}
-                {hasPriceRange && (
-                  <span className="font-sans text-[12px] text-brand-grey-dark">onwards</span>
-                )}
-              </div>
-              {taxInclusive && (
-                <p className="mt-2 font-sans text-[11px] text-brand-grey-dark">
-                  Inclusive of all taxes
-                </p>
+              </ol>
+            </nav>
+
+            <h1 className="mt-2 font-display text-[clamp(2.1rem,3.4vw,3.5rem)] leading-[1.02] tracking-[-0.015em] text-brand-ink text-balance">
+              {product.name}
+            </h1>
+
+            {/* Wraps rather than overflows: at 320px the price, its compare-at
+                and the saving chip do not fit on one line. */}
+            <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-sans text-[1.25rem] text-brand-ink tabular-nums">
+              {formatPrice(price)}
+              {savedPercent != null && mrp != null && (
+                <>
+                  <s className="price-was text-[14px]">{formatPrice(mrp)}</s>
+                  <span className="text-[14px] text-brand-wine">{savedPercent}% off</span>
+                </>
               )}
-            </div>
+              {hasPriceRange && <span className="text-[14px] text-brand-ink-soft">onwards</span>}
+            </p>
+            {taxInclusive && <p className="mt-1 font-sans text-[13px] text-brand-ink-soft">Inclusive of GST</p>}
+
+            {product.material && (
+              <p className="mt-5 max-w-[46ch] font-sans text-[15px] leading-relaxed text-brand-ink-soft">{product.material}</p>
+            )}
+            {CRAFT[product.slug] && (
+              <a href="#craft" className="link-quiet text-brand-ink">
+                Explore the craft
+              </a>
+            )}
 
             {/* Laptop / desktop purchase panel */}
-            <div className="hidden md:block">
+            <div className="mt-6 hidden lg:block">
               <ProductActions
                 productId={product.id}
                 productName={product.name}
@@ -540,53 +529,58 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 freeShippingThreshold={storeConfig.freeShippingThreshold}
               />
             </div>
-
-            <ProductTrust
-              price={price}
-              fabric={(product as { fabric?: string | null }).fabric ?? product.material}
-              deliveryTime={(product as { deliveryTime?: string | null }).deliveryTime}
-              freeShippingThreshold={storeConfig.freeShippingThreshold}
-              codFee={storeConfig.codFee}
-              className="pt-2"
-            />
-
-            {/* Renders nothing at all when no coupon is live for this piece. */}
-            <ProductOffers offers={offers} />
-
-            <ProductTabs
-              description={product.description}
-              specs={tabSpecs}
-              fabric={(product as { fabric?: string | null }).fabric}
-              material={product.material}
-              careInstr={product.careInstr}
-              lengthNote={(product as { length?: string | null }).length}
-              sizes={tabSizes}
-              deliveryTime={(product as { deliveryTime?: string | null }).deliveryTime}
-              shippingFlat={storeConfig.shippingFlat}
-              freeShippingThreshold={storeConfig.freeShippingThreshold}
-              codFee={storeConfig.codFee}
-              returnWindowDays={RETURN_WINDOW_DAYS}
-              rating={ratings?.rating ?? null}
-              reviews={tabReviews}
-            />
           </div>
         </div>
       </div>
 
+      {CRAFT[product.slug] && (
+        <section id="craft" aria-labelledby="craft-title" className="mt-12 scroll-mt-16 bg-brand-purple px-5 py-14 text-brand-ivory sm:px-8 lg:mt-20 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-24">
+          <h2 id="craft-title" className="display-1 mb-8 lg:mb-14">
+            Explore <span className="italic">the</span> Craft
+          </h2>
+          <CraftExplorer slug={product.slug} productName={product.name} material={product.material}>
+            <AppointmentButton className="btn-line-ivory w-full" productName={product.name}>
+              Consult Dipti Shah
+            </AppointmentButton>
+          </CraftExplorer>
+        </section>
+      )}
+
+      <div className="grid gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-20 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-24">
+        <ProductTabs
+          description={product.description}
+          specs={tabSpecs}
+          fabric={(product as { fabric?: string | null }).fabric}
+          material={product.material}
+          careInstr={product.careInstr}
+          lengthNote={(product as { length?: string | null }).length}
+          sizes={tabSizes}
+          deliveryTime={(product as { deliveryTime?: string | null }).deliveryTime}
+          shippingFlat={storeConfig.shippingFlat}
+          freeShippingThreshold={storeConfig.freeShippingThreshold}
+          codFee={storeConfig.codFee}
+          returnWindowDays={RETURN_WINDOW_DAYS}
+          rating={ratings?.rating ?? null}
+          reviews={tabReviews}
+        />
+        <div className="space-y-12">
+          {/* Renders nothing at all when no coupon is live for this piece. */}
+          <ProductOffers offers={offers} />
+          <ProductTrust
+            price={price}
+            fabric={(product as { fabric?: string | null }).fabric ?? product.material}
+            deliveryTime={(product as { deliveryTime?: string | null }).deliveryTime}
+            freeShippingThreshold={storeConfig.freeShippingThreshold}
+            codFee={storeConfig.codFee}
+          />
+        </div>
+      </div>
+
       {/* Renders nothing when there is nothing related to show. */}
-      <ProductRail
-        products={related}
-        eyebrow="Keep looking"
-        title="You may also like"
-        className="bg-brand-paper"
-      />
+      <ProductRail products={related} title="You may also like" className="bg-brand-paper" />
 
       <TrackProductView productId={product.id} />
-      <RecentlyViewedStrip
-        excludeId={product.id}
-        excludeIds={related.map((r) => r.id)}
-        className="px-4 sm:px-6 md:px-8 lg:px-12 py-14"
-      />
+      <RecentlyViewedStrip excludeId={product.id} excludeIds={related.map((r) => r.id)} className="px-5 py-14 sm:px-8 lg:px-[clamp(1.25rem,5vw,5rem)]" />
 
       <ProductMobileBar
         productId={product.id}

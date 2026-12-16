@@ -2,27 +2,28 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Newsreader, Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Bodoni_Moda, Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/store/NavBar";
 import { Footer } from "@/components/store/Footer";
 import { CartDrawer } from "@/components/store/CartDrawer";
 import { AuthModal } from "@/components/store/AuthModal";
 import { ConditionalChrome } from "@/components/store/ConditionalChrome";
-import { SmoothScrollProvider } from "@/components/store/SmoothScrollProvider";
+import { QuickView } from "@/components/store/QuickView";
+import { EnquiryDialog } from "@/components/store/EnquiryDialog";
 import { Providers } from "./providers";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE, absoluteUrl } from "@/lib/seo";
 import { organizationSchema, websiteSchema } from "@/lib/structured-data";
 
-// Newsreader — optical-size editorial serif. More serious than Fraunces (which
-// read as "startup luxury") and more current than Playfair. Used for display
-// only; body copy and the admin panel stay sans.
-const newsreader = Newsreader({
+// Bodoni Moda: the hairline-and-stem contrast of couture mastheads. The optical
+// size axis keeps those hairlines printable at 20px and razor-thin at 120px.
+// Display only; prices, filters, forms and the admin panel stay sans.
+const bodoni = Bodoni_Moda({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-newsreader",
+  axes: ["opsz"],
+  variable: "--font-bodoni",
   display: "swap",
 });
 
@@ -93,7 +94,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#17130f",
+  themeColor: "#f8f4ed",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -108,7 +109,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${jakarta.variable} ${plexMono.variable}`}
+      // The opening film's inline script sets `data-film` before React arrives.
+      suppressHydrationWarning
+      className={`${bodoni.variable} ${jakarta.variable} ${plexMono.variable}`}
       style={{ fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}
     >
       <head>
@@ -124,15 +127,15 @@ export default function RootLayout({
             rather than repeating the publisher on every route. */}
         <JsonLd data={[organizationSchema(), websiteSchema()]} />
         <Providers>
-          <SmoothScrollProvider>
-            <ConditionalChrome nav={<NavBar />} footer={<Footer />}>
-              {children}
-            </ConditionalChrome>
-            <CartDrawer />
-            <Suspense fallback={null}>
-              <AuthModal />
-            </Suspense>
-          </SmoothScrollProvider>
+          <ConditionalChrome nav={<NavBar />} footer={<Footer />}>
+            {children}
+          </ConditionalChrome>
+          <CartDrawer />
+          <QuickView />
+          <EnquiryDialog />
+          <Suspense fallback={null}>
+            <AuthModal />
+          </Suspense>
         </Providers>
         {/* Page views and Core Web Vitals. Both no-op off Vercel, so local dev
             and any other host are unaffected. */}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import Link from "next/link";
+import { useDialog } from "@/hooks/use-dialog";
 import { HOW_TO_MEASURE, SIZE_ROWS } from "@/data/sizing";
 
 interface SizeGuideProps {
@@ -13,64 +14,12 @@ interface SizeGuideProps {
   availableSizes?: string[];
 }
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
 export function SizeGuide({ open, onClose, availableSizes = [] }: SizeGuideProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useDialog<HTMLDivElement>(open, onClose);
   const reduceMotion = useReducedMotion();
   // The guide can be mounted from the purchase panel, the mobile sheet and the
   // Size & Fit tab at once, so its heading id has to be instance-scoped.
   const titleId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-
-    // Whatever was focused when the dialog opened is the trigger; focus goes
-    // back there on close so keyboard users don't land at the top of the page.
-    const trigger = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab") return;
-
-      const panel = panelRef.current;
-      if (!panel) return;
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      // Wrap the cycle by hand — the dialog isn't in the top layer, so the
-      // browser would otherwise let Tab escape into the page behind it.
-      if (e.shiftKey && (active === first || !panel.contains(active))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKey);
-    // Restore the previous value rather than clearing it: the guide can open
-    // from inside the mobile purchase sheet, which locks scroll itself.
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = previousOverflow;
-      trigger?.focus();
-    };
-  }, [open, onClose]);
 
   const normalized = availableSizes.map((s) => s.trim().toUpperCase());
 
@@ -107,7 +56,6 @@ export function SizeGuide({ open, onClose, availableSizes = [] }: SizeGuideProps
                 </h2>
               </div>
               <button
-                ref={closeRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close size guide"
@@ -148,7 +96,7 @@ export function SizeGuide({ open, onClose, availableSizes = [] }: SizeGuideProps
                           >
                             {row.size}
                             {stocked && (
-                              <span className="ml-2 align-middle text-[9px] font-normal tracking-[0.14em] uppercase text-brand-gold">
+                              <span className="ml-2 align-middle text-[9px] font-normal tracking-[0.14em] uppercase text-brand-gold-deep">
                                 In this piece
                               </span>
                             )}
@@ -187,14 +135,14 @@ export function SizeGuide({ open, onClose, availableSizes = [] }: SizeGuideProps
                 Between two sizes, or need a piece cut to your measurements?{" "}
                 <Link
                   href="/size-guide"
-                  className="link-reveal text-brand-ink transition-colors duration-300 hover:text-brand-gold"
+                  className="link-reveal text-brand-ink transition-colors duration-300 hover:text-brand-gold-deep"
                 >
                   Read the full fit guide
                 </Link>{" "}
                 or{" "}
                 <Link
                   href="/contact"
-                  className="link-reveal text-brand-ink transition-colors duration-300 hover:text-brand-gold"
+                  className="link-reveal text-brand-ink transition-colors duration-300 hover:text-brand-gold-deep"
                 >
                   write to the atelier
                 </Link>{" "}

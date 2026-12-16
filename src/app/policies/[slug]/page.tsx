@@ -53,7 +53,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
 
       <div className="mx-auto max-w-[760px] px-6 py-14 lg:px-12 lg:py-20">
         <header>
-          <p className="eyebrow text-brand-gold">{policy.eyebrow}</p>
+          <p className="eyebrow text-brand-gold-deep">{policy.eyebrow}</p>
           <h1 className="display-2 mt-3 text-brand-ink">{policy.title}</h1>
           <p className="body-copy mt-4 max-w-[58ch]">{policy.summary}</p>
           <p className="micro-label mt-6 text-brand-grey-dark">

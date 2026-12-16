@@ -1,10 +1,7 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
-import { MagneticButton } from "@/components/ui/aceternity/magnetic-button";
 import { NewsletterSignup } from "@/components/store/NewsletterSignup";
+import { COMPANY } from "@/lib/company";
+import { Wordmark } from "./Wordmark";
 
 const FOOTER_NAV = {
   Shop: [
@@ -14,7 +11,6 @@ const FOOTER_NAV = {
     { label: "Cocktail", href: "/collections/cocktail" },
     { label: "Pret", href: "/collections/pret" },
     { label: "New Arrivals", href: "/collections?tags=new" },
-    { label: "Style Quiz", href: "/style-quiz" },
   ],
   "Customer Care": [
     { label: "Contact", href: "/contact" },
@@ -38,133 +34,53 @@ const LEGAL_LINKS = [
   { label: "Cookies", href: "/policies/cookies" },
 ];
 
-const MARQUEE_TEXT = "Indian Couture · Bridal · Festive · Pret · Handcrafted in Mumbai · ";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 22 },
-  show: { opacity: 1, y: 0 },
-};
+// 44px targets on touch, a tighter rhythm from `sm` up.
+const LINK = "link-reveal inline-flex min-h-11 items-center font-sans text-[14px] text-brand-ivory/80 transition-colors duration-300 hover:text-brand-ivory sm:min-h-8";
 
 export function Footer() {
   return (
-    <footer
-      className="relative -mt-7 sm:-mt-10 rounded-t-[28px] sm:rounded-t-[40px] bg-brand-ink text-white z-0 overflow-hidden"
-    >
-      {/* Marquee */}
-      <div className="relative border-b border-white/[0.08] py-4 md:py-5 overflow-hidden w-full">
-        <div className="flex animate-marquee whitespace-nowrap">
-          {[0, 1].map((i) => (
-            <span
-              key={i}
-              className="text-[10px] font-sans tracking-luxe uppercase text-brand-champagne/30 px-6"
-            >
-              {MARQUEE_TEXT.repeat(4)}
-            </span>
-          ))}
+    <footer className="relative bg-brand-ink text-brand-ivory">
+      <div className="shell grid grid-cols-2 gap-x-8 gap-y-12 pt-16 pb-12 md:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2.4fr))] lg:pt-24 lg:pb-16">
+        <div className="col-span-2 max-w-[26rem] md:col-span-1">
+          <p className="font-display text-[1.9rem] leading-[1.1] text-balance">New pieces and fittings, by letter.</p>
+          <NewsletterSignup />
         </div>
+        {Object.entries(FOOTER_NAV).map(([section, links]) => (
+          <nav key={section} aria-label={section}>
+            <h2 className="mb-3 font-sans text-[14px] font-medium text-brand-champagne">{section}</h2>
+            <ul>
+              {links.map((link) => (
+                <li key={link.label}>
+                  <Link href={link.href} className={LINK}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              {section === "House" && (
+                <li>
+                  <a href={COMPANY.instagram} target="_blank" rel="noopener noreferrer" className={LINK}>
+                    Instagram
+                  </a>
+                </li>
+              )}
+            </ul>
+          </nav>
+        ))}
       </div>
 
-      {/* Main navigation grid */}
-      <div className="shell py-14 md:py-16 lg:py-20">
-        <motion.div
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], staggerChildren: 0.08 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-12 lg:gap-x-12 lg:gap-y-0 w-full"
-        >
-          {/* Brand column */}
-          <motion.div variants={fadeUp} className="col-span-2 md:col-span-1">
-            <Link href="/" className="inline-block">
-              <span className="font-display text-[1.7rem] tracking-[0.32em] uppercase text-white">
-                Dstyle
-              </span>
-            </Link>
-            <p className="mt-5 text-[12px] font-sans text-white/45 leading-[1.8] max-w-[280px]">
-              Indian couture for the modern woman. Crafted with intention, worn with grace.
-            </p>
-            <NewsletterSignup />
-            <div className="mt-7 pt-7 border-t border-white/[0.08]">
-              <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold/70 mb-3">
-                Follow
-              </p>
-              <MagneticButton strength={0.5}>
-                <a
-                  href="https://instagram.com/dipti__shahh"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 sm:min-h-0 items-center gap-2.5 text-[11px] font-sans tracking-[0.15em] text-white/55 hover:text-brand-champagne transition-colors duration-500 group"
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    className="group-hover:scale-110 transition-transform shrink-0"
-                    aria-hidden
-                  >
-                    <rect x="2" y="2" width="20" height="20" rx="5" />
-                    <circle cx="12" cy="12" r="4" />
-                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                  </svg>
-                  @dipti__shahh
-                </a>
-              </MagneticButton>
-            </div>
-          </motion.div>
-
-          {/* Link columns — equal width across the row */}
-          {Object.entries(FOOTER_NAV).map(([section, links]) => (
-            <motion.div key={section} variants={fadeUp}>
-              <h4 className="text-[10px] font-sans font-medium tracking-luxe uppercase text-brand-gold mb-5 pb-2 border-b border-white/[0.06]">
-                {section}
-              </h4>
-              <ul className="space-y-2.5">
-                {links.map((link) => (
-                  <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      /* min-h-11 on touch: a footer navigation list is not
-                         inline prose, so each link needs the 44px target.
-                         Relaxes back to the tighter desktop rhythm at `sm`. */
-                      className="link-reveal group inline-flex min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 items-center gap-1.5 text-[12px] font-sans text-white/45 hover:text-white transition-colors duration-500 leading-relaxed"
-                    >
-                      {link.label}
-                      <ArrowUpRight
-                        size={11}
-                        className="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-brand-gold"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-
-      {/* Bottom bar */}
-      <div className="border-t border-white/[0.08]">
-        <div className="shell py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[10px] font-sans tracking-[0.2em] uppercase text-white/25 order-2 sm:order-1">
-            © {new Date().getFullYear()} Dstyle · All rights reserved
+      <div className="shell pb-8">
+        <Wordmark className="h-auto w-full text-brand-ivory/95" />
+        <div className="mt-8 flex flex-col gap-x-8 gap-y-2 font-sans text-[13px] text-brand-ivory/70 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {COMPANY.name}. Designed and made in Mumbai.
           </p>
-          <div className="flex items-center gap-6 order-1 sm:order-2">
+          <div className="flex gap-6">
             {LEGAL_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="link-reveal inline-flex min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 items-center justify-center text-[10px] font-sans tracking-[0.18em] uppercase text-white/30 hover:text-white/70 transition-colors duration-500"
-              >
+              <Link key={link.label} href={link.href} className={LINK}>
                 {link.label}
               </Link>
             ))}
           </div>
-          <p className="text-[10px] font-sans tracking-[0.2em] uppercase text-white/20 order-3 hidden sm:block">
-            Made in India
-          </p>
         </div>
       </div>
     </footer>

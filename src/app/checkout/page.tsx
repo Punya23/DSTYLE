@@ -199,12 +199,12 @@ export default function CheckoutPage() {
     return (
       <div className="pt-[72px] min-h-screen flex items-center justify-center px-6 bg-brand-ivory">
         <div className="text-center max-w-md">
-          <div className="mx-auto mb-8 grid place-items-center h-16 w-16 rounded-full border border-brand-gold text-brand-gold text-2xl">
+          <div className="mx-auto mb-8 grid place-items-center h-16 w-16 rounded-full border border-brand-gold text-brand-gold-deep text-2xl">
             ✓
           </div>
-          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-3">Order Confirmed</p>
-          <h1 className="font-display italic text-4xl md:text-5xl text-black mb-5">Thank you.</h1>
-          <p className="font-sans text-[14px] text-[#666] leading-relaxed mb-9">
+          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-3">Order Confirmed</p>
+          <h1 className="font-display italic text-4xl md:text-5xl text-brand-ink mb-5">Thank you.</h1>
+          <p className="font-sans text-[14px] text-brand-ink-soft leading-relaxed mb-9">
             Your order is confirmed and a confirmation email is on its way. Our atelier will begin
             preparing your pieces with care.
           </p>
@@ -220,8 +220,8 @@ export default function CheckoutPage() {
     return (
       <div className="pt-[72px] min-h-screen flex items-center justify-center px-6 bg-brand-ivory">
         <div className="text-center max-w-md">
-          <h1 className="font-display italic text-4xl text-black mb-4">Your bag is empty</h1>
-          <p className="font-sans text-[14px] text-[#888] mb-8">Discover our latest couture and festive edits.</p>
+          <h1 className="font-display italic text-4xl text-brand-ink mb-4">Your bag is empty</h1>
+          <p className="font-sans text-[14px] text-brand-grey-dark mb-8">Discover our latest couture and festive edits.</p>
           <Link href="/collections">
             <Button size="lg">Explore Collections</Button>
           </Link>
@@ -243,8 +243,8 @@ export default function CheckoutPage() {
         <div className="max-w-[1100px] mx-auto px-6 lg:px-12 py-14 grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-12 lg:gap-16">
           {/* Address + payment */}
           <div>
-            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-2">Checkout</p>
-            <h1 className="font-display italic text-4xl text-black mb-9">Delivery Details</h1>
+            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-2">Checkout</p>
+            <h1 className="font-display italic text-4xl text-brand-ink mb-9">Delivery Details</h1>
 
             {savedAddresses.length > 0 && (
               <div className="mb-8 space-y-3">
@@ -274,19 +274,19 @@ export default function CheckoutPage() {
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-2">
-                        <span className="text-[13px] font-sans font-medium text-black">
+                        <span className="text-[13px] font-sans font-medium text-brand-ink">
                           {saved.name}
                         </span>
                         {saved.isDefault && (
-                          <span className="text-[9px] font-sans tracking-luxe uppercase text-brand-gold">
+                          <span className="text-[9px] font-sans tracking-luxe uppercase text-brand-gold-deep">
                             Default
                           </span>
                         )}
                       </span>
-                      <span className="block text-[11px] font-sans text-[#888] mt-0.5 leading-relaxed">
+                      <span className="block text-[11px] font-sans text-brand-grey-dark mt-0.5 leading-relaxed">
                         {formatAddress(saved)}
                       </span>
-                      <span className="block text-[11px] font-sans text-[#888]">{saved.phone}</span>
+                      <span className="block text-[11px] font-sans text-brand-grey-dark">{saved.phone}</span>
                     </span>
                   </button>
                 ))}
@@ -303,10 +303,10 @@ export default function CheckoutPage() {
                       : "border-brand-ivory-deep bg-white hover:border-brand-gold/50"
                   )}
                 >
-                  <span className={cn("shrink-0", selectedId === null ? "text-brand-gold" : "text-[#888]")}>
+                  <span className={cn("shrink-0", selectedId === null ? "text-brand-gold-deep" : "text-brand-grey-dark")}>
                     <Plus size={18} strokeWidth={1.5} />
                   </span>
-                  <span className="text-[13px] font-sans font-medium text-black">
+                  <span className="text-[13px] font-sans font-medium text-brand-ink">
                     Deliver to a new address
                   </span>
                 </button>
@@ -326,7 +326,7 @@ export default function CheckoutPage() {
                 <Input label="Phone" value={address.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98765 43210" required />
               </div>
 
-              <label className="flex items-center gap-2.5 text-[12px] font-sans text-[#666] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-[12px] font-sans text-brand-ink-soft cursor-pointer">
                 <input
                   type="checkbox"
                   checked={saveAddress}
@@ -338,7 +338,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Payment method */}
-            <h2 className="mt-11 mb-5 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+            <h2 className="mt-11 mb-5 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
               Payment Method
             </h2>
             <div className="space-y-3">
@@ -362,7 +362,7 @@ export default function CheckoutPage() {
           {/* Order summary */}
           <div className="lg:sticky lg:top-[100px] lg:self-start">
             <div className="border border-brand-ivory-deep bg-white p-7 space-y-6">
-              <h2 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">Order Summary</h2>
+              <h2 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">Order Summary</h2>
 
               <div className="space-y-4 max-h-[280px] overflow-y-auto">
                 {items.map((item) => (
@@ -371,9 +371,9 @@ export default function CheckoutPage() {
                       <Image src={item.image} alt={item.productName} fill className="object-cover" sizes="64px" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-sans text-black leading-snug font-medium line-clamp-1">{item.productName}</p>
-                      <p className="text-[11px] font-sans text-[#888888] mt-0.5">{item.size} · Qty {item.quantity}</p>
-                      <p className="text-[12px] font-sans text-black mt-1">{formatPrice(item.price * item.quantity)}</p>
+                      <p className="text-[12px] font-sans text-brand-ink leading-snug font-medium line-clamp-1">{item.productName}</p>
+                      <p className="text-[11px] font-sans text-brand-grey-dark mt-0.5">{item.size} · Qty {item.quantity}</p>
+                      <p className="text-[12px] font-sans text-brand-ink mt-1">{formatPrice(item.price * item.quantity)}</p>
                     </div>
                   </div>
                 ))}
@@ -394,7 +394,7 @@ export default function CheckoutPage() {
                 {method === "cod" ? "Place Order" : `Pay ${formatPrice(quote.total)}`}
               </Button>
 
-              <p className="text-[10px] font-sans text-[#888888] text-center tracking-wide">
+              <p className="text-[10px] font-sans text-brand-grey-dark text-center tracking-wide">
                 {method === "cod" ? "Pay in cash when your couture arrives" : "Secured by Razorpay · UPI · Cards · Netbanking"}
               </p>
             </div>
@@ -426,10 +426,10 @@ function MethodOption({
         active ? "border-brand-gold bg-brand-gold/5" : "border-brand-ivory-deep bg-white hover:border-brand-gold/50"
       )}
     >
-      <span className={cn("shrink-0", active ? "text-brand-gold" : "text-[#888]")}>{icon}</span>
+      <span className={cn("shrink-0", active ? "text-brand-gold-deep" : "text-brand-grey-dark")}>{icon}</span>
       <span className="flex-1 min-w-0">
-        <span className="block text-[13px] font-sans font-medium text-black">{title}</span>
-        <span className="block text-[11px] font-sans text-[#888] mt-0.5">{subtitle}</span>
+        <span className="block text-[13px] font-sans font-medium text-brand-ink">{title}</span>
+        <span className="block text-[11px] font-sans text-brand-grey-dark mt-0.5">{subtitle}</span>
       </span>
       <span className={cn("shrink-0 h-4 w-4 rounded-full border grid place-items-center", active ? "border-brand-gold" : "border-[#ccc]")}>
         {active && <span className="h-2 w-2 rounded-full bg-brand-gold" />}

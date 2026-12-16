@@ -47,7 +47,7 @@ export default async function InvoicesPage() {
                 {["Invoice", "Order", "Date", "Status", "Amount", ""].map((heading) => (
                   <th
                     key={heading}
-                    className="px-5 py-3 text-[10px] font-sans tracking-luxe uppercase text-[#888888]"
+                    className="px-5 py-3 text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark"
                   >
                     {heading}
                   </th>
@@ -57,10 +57,10 @@ export default async function InvoicesPage() {
             <tbody>
               {orders.map((order) => (
                 <tr key={order.id} className="border-b border-brand-ivory-deep last:border-0">
-                  <td className="px-5 py-4 font-mono text-[11px] text-black">
+                  <td className="px-5 py-4 font-mono text-[11px] text-brand-ink">
                     {invoiceNumber(order)}
                   </td>
-                  <td className="px-5 py-4 font-mono text-[11px] text-[#888888]">
+                  <td className="px-5 py-4 font-mono text-[11px] text-brand-grey-dark">
                     {orderRef(order.id)}
                   </td>
                   <td className="px-5 py-4 text-[12px] font-sans text-[#666666]">
@@ -69,13 +69,13 @@ export default async function InvoicesPage() {
                   <td className="px-5 py-4 text-[12px] font-sans text-[#666666]">
                     {ORDER_STATUS_LABELS[order.status]}
                   </td>
-                  <td className="px-5 py-4 text-[12px] font-sans font-medium text-black">
+                  <td className="px-5 py-4 text-[12px] font-sans font-medium text-brand-ink">
                     {formatPrice(Number(order.totalAmount))}
                   </td>
                   <td className="px-5 py-4">
                     <Link
                       href={`/account/invoices/${order.id}`}
-                      className="text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+                      className="text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
                     >
                       View
                     </Link>

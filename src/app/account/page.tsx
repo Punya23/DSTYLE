@@ -89,8 +89,8 @@ function Stat({ label, value, href }: { label: string; value: string; href: stri
       href={href}
       className="border border-brand-ivory-deep bg-white p-5 transition-colors hover:border-brand-gold"
     >
-      <p className="text-[10px] font-sans tracking-luxe uppercase text-[#888888]">{label}</p>
-      <p className="mt-2 font-display italic text-2xl text-black">{value}</p>
+      <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">{label}</p>
+      <p className="mt-2 font-display italic text-2xl text-brand-ink">{value}</p>
     </Link>
   );
 }
@@ -123,7 +123,7 @@ export default async function AccountOverviewPage() {
           href="/account/returns"
           className="block border border-brand-gold/40 bg-brand-champagne/40 p-5 transition-colors hover:border-brand-gold"
         >
-          <p className="text-[11px] font-sans tracking-luxe uppercase text-black">
+          <p className="text-[11px] font-sans tracking-luxe uppercase text-brand-ink">
             {data.openReturns} return{data.openReturns > 1 ? "s" : ""} in progress
           </p>
           <p className="mt-1 text-[12px] font-sans text-[#666666]">
@@ -137,7 +137,7 @@ export default async function AccountOverviewPage() {
         action={
           <Link
             href="/account/orders"
-            className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+            className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
           >
             View all
           </Link>
@@ -155,8 +155,8 @@ export default async function AccountOverviewPage() {
               >
                 <div className="mb-4 flex items-start justify-between">
                   <div>
-                    <p className="text-[11px] font-mono text-[#888888]">{orderRef(order.id)}</p>
-                    <p className="mt-0.5 text-[11px] font-sans text-[#888888]">
+                    <p className="text-[11px] font-mono text-brand-grey-dark">{orderRef(order.id)}</p>
+                    <p className="mt-0.5 text-[11px] font-sans text-brand-grey-dark">
                       {formatDate(order.createdAt)}
                     </p>
                   </div>
@@ -164,7 +164,7 @@ export default async function AccountOverviewPage() {
                     <Badge variant={ORDER_STATUS_VARIANT[order.status]}>
                       {ORDER_STATUS_LABELS[order.status]}
                     </Badge>
-                    <p className="mt-1 text-[13px] font-sans font-medium text-black">
+                    <p className="mt-1 text-[13px] font-sans font-medium text-brand-ink">
                       {formatPrice(Number(order.totalAmount))}
                     </p>
                   </div>
@@ -187,7 +187,7 @@ export default async function AccountOverviewPage() {
                     </div>
                   ))}
                   {order.items.length > 4 && (
-                    <span className="self-end text-[11px] font-sans text-[#888888]">
+                    <span className="self-end text-[11px] font-sans text-brand-grey-dark">
                       +{order.items.length - 4} more
                     </span>
                   )}

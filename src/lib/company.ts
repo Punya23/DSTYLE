@@ -38,9 +38,25 @@ export const COMPANY = {
   supportHours: "Monday to Saturday, 10:00 – 19:00 IST",
   /** Response commitment we are willing to publish. */
   responseWindow: "within one business day",
+  /**
+   * WhatsApp Business number in wa.me form (digits only, e.g. "9198…").
+   *
+   * Null until the house confirms the real one. The number that used to be
+   * hard-coded here was a placeholder, so every "WhatsApp" button was sending
+   * customers' names and orders to a stranger. While this is null those buttons
+   * open the enquiry form instead; fill it in and they all become WhatsApp again.
+   */
+  whatsapp: null as string | null,
+  /** Public location, as the house states it. The postal address above is still a placeholder. */
+  locality: "Malad, Mumbai",
   instagram: "https://instagram.com/dipti__shahh",
   instagramHandle: "@dipti__shahh",
 } as const;
+
+/** Deep link to a pre-filled WhatsApp chat, or null while no number is confirmed. */
+export function whatsappUrl(text: string): string | null {
+  return COMPANY.whatsapp ? `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(text)}` : null;
+}
 
 /** One-line postal address, for JSON-LD and email signatures. */
 export function formattedAddress(): string {

@@ -10,32 +10,34 @@
   /* ------------------------------------------------------------------ */
   /* Palette — a tight, warm couture system                              */
   /* ------------------------------------------------------------------ */
-  --color-brand-black: #0a0908;
-  --color-brand-ink: #17130f;          /* warm near-black — primary text */
-  --color-brand-ink-soft: #4c443b;     /* secondary text                 */
+  --color-brand-black: #101010;        /* midnight                       */
+  --color-brand-ink: #2b1c18;          /* espresso, primary text         */
+  --color-brand-ink-soft: #5f4e46;     /* secondary text                 */
   --color-brand-white: #ffffff;
-  --color-brand-ivory: #f7f3ec;        /* warm paper canvas — editorial  */
-  --color-brand-paper: #fdfcfa;        /* near-white — commerce surfaces */
-  --color-brand-ivory-deep: #ece3d4;   /* panels, washes                 */
-  --color-brand-line: #e5ded2;         /* the one hairline border colour */
+  --color-brand-ivory: #f8f4ed;        /* warm ivory, the shopping canvas */
+  --color-brand-paper: #fcfaf6;        /* near-white — commerce surfaces */
+  --color-brand-ivory-deep: #ede4d6;   /* panels, washes                 */
+  --color-brand-line: #e2d8c9;         /* the one hairline border colour */
   --color-brand-sand: #e6d6ba;
   --color-brand-sand-light: #f3ebdd;
-  --color-brand-gold: #a97c48;         /* metallic accent                */
-  --color-brand-gold-deep: #86602f;
-  --color-brand-champagne: #d9c19a;    /* light metallic on dark         */
-  --color-brand-wine: #5b1f2e;         /* deep accent / errors / sale    */
+  --color-brand-gold: #b3945b;         /* muted gold: rules and detail only */
+  --color-brand-gold-deep: #7a5e30;    /* gold that passes AA as small text on ivory */
+  --color-brand-champagne: #d1b68a;    /* antique champagne on dark      */
+  --color-brand-wine: #4a101f;         /* burgundy: accent, errors, sale */
+  --color-brand-purple: #321a52;       /* royal purple, editorial scenes */
+  --color-brand-rose: #cda9a1;         /* dusty rose                     */
   --color-brand-wine-wash: #f5eaec;    /* pale bed for discount chips    */
   --color-brand-grey: #f1ece3;
   --color-brand-grey-mid: #ded4c4;
-  --color-brand-grey-dark: #8c8378;    /* muted                          */
-  --color-brand-charcoal: #211c17;
+  --color-brand-grey-dark: #75685d;    /* muted, AA on ivory             */
+  --color-brand-charcoal: #1c1311;
 
   /* ------------------------------------------------------------------ */
-  /* Type — editorial serif for display, geometric sans for UI           */
+  /* Type: high-contrast Bodoni for display, geometric sans for UI       */
   /* ------------------------------------------------------------------ */
-  --font-serif: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-bodoni), "Bodoni 72", Didot, "Times New Roman", serif;
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
+  --font-display: var(--font-bodoni), "Bodoni 72", Didot, "Times New Roman", serif;
   --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Spacing */
@@ -50,8 +52,8 @@
 }
 
 :root {
-  --background: #f7f3ec;
-  --foreground: #17130f;
+  --background: #f8f4ed;
+  --foreground: #2b1c18;
 }
 
 *,
@@ -68,7 +70,6 @@
 }
 
 html {
-  scroll-behavior: auto; /* Lenis handles smooth scroll */
   width: 100%;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
@@ -82,8 +83,8 @@ body {
   font-size: 16px;
   line-height: 1.6;
   font-weight: 400;
-  letter-spacing: -0.011em;
-  font-feature-settings: "ss01" 1, "kern" 1;
+  letter-spacing: 0;
+  font-feature-settings: "kern" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -98,8 +99,11 @@ body {
 .font-serif {
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: -0.02em;
-  font-feature-settings: "opsz" 72, "kern" 1;
+  letter-spacing: -0.015em;
+  /* Left to itself the optical size axis runs to 96, where the hairlines drop
+     below a pixel on ordinary screens and letters read as broken. 30 keeps the
+     couture contrast and leaves every stroke standing. */
+  font-variation-settings: "opsz" 30;
 }
 .font-sans {
   font-family: var(--font-sans);
@@ -114,20 +118,23 @@ body {
    wordmark — commerce surfaces (prices, product names, admin) stay sans. */
 .display-1 {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 30;
   font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.028em;
-  font-size: clamp(2.25rem, 5.5vw, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  font-size: clamp(2.75rem, 7.4vw, 7.25rem);
 }
 .display-2 {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 30;
   font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.022em;
-  font-size: clamp(1.85rem, 3.4vw, 2.85rem);
+  line-height: 1.06;
+  letter-spacing: -0.016em;
+  font-size: clamp(2rem, 4.2vw, 3.75rem);
 }
 .display-3 {
   font-family: var(--font-display);
+  font-variation-settings: "opsz" 30;
   font-weight: 400;
   line-height: 1.18;
   letter-spacing: -0.016em;
@@ -137,14 +144,17 @@ body {
 /* Eyebrow / kicker — the ONLY small-caps label style across the site */
 .eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.625rem;       /* 10px */
+  font-size: 0.6875rem;      /* 11px */
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--color-brand-gold);
+  color: var(--color-brand-gold-deep);
 }
 .eyebrow-light {
   color: var(--color-brand-champagne);
+}
+.eyebrow-inherit {
+  color: inherit;
 }
 
 .text-balance {
@@ -253,11 +263,11 @@ body {
     padding: 0.875rem 2rem;
     min-height: 2.75rem;
     font-family: var(--font-sans);
-    font-size: 0.6875rem;    /* 11px */
+    font-size: 0.75rem;      /* 12px */
     font-weight: 500;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    line-height: 1;
+    line-height: 1.2;
     text-align: center;
     transition: background-color 300ms var(--ease-lux),
       color 300ms var(--ease-lux), border-color 300ms var(--ease-lux);
@@ -309,6 +319,58 @@ body {
     color: var(--color-brand-ink);
   }
 
+  /* On dark scenes: a filled ivory action and its outlined partner */
+  .btn-ivory,
+  .btn-line-ivory {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.875rem 1.75rem;
+    border: 1px solid var(--color-brand-ivory);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 300ms var(--ease-lux), color 300ms var(--ease-lux);
+  }
+  .btn-ivory {
+    background: var(--color-brand-ivory);
+    color: var(--color-brand-ink);
+  }
+  .btn-line-ivory {
+    background: rgb(43 28 24 / 0.28);
+    border-color: rgb(248 244 237 / 0.6);
+    color: var(--color-brand-ivory);
+  }
+  .btn-ivory:hover {
+    background: transparent;
+    color: var(--color-brand-ivory);
+  }
+  .btn-line-ivory:hover {
+    background: var(--color-brand-ivory);
+    color: var(--color-brand-ink);
+  }
+  /* A text action: underlined sentence case with a full-size touch target */
+  .link-quiet {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color 300ms var(--ease-lux);
+  }
+  .link-quiet:hover {
+    text-decoration-color: currentColor;
+  }
+
   /* Uppercase micro-label for tabs, buttons and chips. Same metrics as
      .eyebrow but inherits colour — .eyebrow is the gold-only variant. */
   .micro-label {
@@ -349,8 +411,8 @@ body {
   /* Product name on cards and PDP — upright sans, never serif italic */
   .product-title {
     font-family: var(--font-sans);
-    font-size: 0.8125rem;    /* 13px */
-    font-weight: 500;
+    font-size: 0.875rem;     /* 14px */
+    font-weight: 400;
     font-style: normal;
     letter-spacing: 0.005em;
     line-height: 1.45;
@@ -382,9 +444,6 @@ body {
     rgba(10, 8, 6, 0.1) 62%,
     rgba(10, 8, 6, 0.5) 100%
   );
-}
-.media-vignette {
-  background: radial-gradient(130% 90% at 50% 38%, transparent 45%, rgba(0, 0, 0, 0.5) 100%);
 }
 
 /* ------------------------------------------------------------------ */
@@ -466,23 +525,6 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Lenis                                                               */
-/* ------------------------------------------------------------------ */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
-
-/* ------------------------------------------------------------------ */
 /* Reveal-on-scroll (robust: content is visible if JS/observer fails)  */
 /* ------------------------------------------------------------------ */
 .reveal {
@@ -496,93 +538,192 @@ html.lenis body {
   transform: none;
 }
 
-/* Flatten the legacy homepage card wrapper — sections now flow full-bleed */
-.home-section-card {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
+/* ------------------------------------------------------------------ */
+/* Opening film (state on <html data-film>, see home/Opening.tsx)      */
+/* ------------------------------------------------------------------ */
+.film-layer {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-smooth), visibility 0s 600ms;
+}
+html[data-film="play"] .film-layer,
+html[data-film="scrub"] .film-layer {
+  visibility: visible;
+  opacity: 1;
+  transition: none;
+}
+/* The runway is what the rest of the film scrubs along if someone scrolls. It
+   only exists while the film does: a finished film leaves nothing to scroll past. */
+html[data-film] .film-runway {
+  height: 175svh;
+}
+html[data-film] .film-runway > a {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+}
+.film-line {
+  position: absolute;
+  inset-inline: 1.25rem;
+  bottom: 16%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.1vw, 2rem);
+  font-style: italic;
+  color: var(--color-brand-ivory);
+  opacity: 0;
+  transition: opacity 700ms var(--ease-smooth);
+}
+.film-line.is-in {
+  opacity: 1;
+}
+.film-button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--color-brand-ivory);
+  background: rgb(16 16 16 / 0.35);
+  transition: background-color 300ms var(--ease-lux);
+}
+.film-button:hover {
+  background: rgb(16 16 16 / 0.7);
+}
+.hero-shade {
+  background:
+    linear-gradient(to bottom, rgb(43 28 24 / 0.62) 0%, rgb(43 28 24 / 0.34) 20%, transparent 36%),
+    linear-gradient(to top, rgb(43 28 24 / 0.92) 0%, rgb(43 28 24 / 0.72) 14%, transparent 34%);
+}
+@media (min-aspect-ratio: 1/1) {
+  .hero-shade {
+    background:
+      linear-gradient(to top left, rgb(43 28 24 / 0.6) 0%, transparent 26%),
+      linear-gradient(to right, rgb(43 28 24 / 0.66) 0%, rgb(43 28 24 / 0.42) 34%, transparent 60%),
+      linear-gradient(to bottom, rgb(43 28 24 / 0.5) 0%, transparent 22%);
+  }
 }
 
-/* Marquee */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+/* ------------------------------------------------------------------ */
+/* Rooms: motion tied to the page's own scroll, so it costs no script   */
+/* and stops when the reader does. Browsers without scroll timelines    */
+/* simply show the finished frame.                                      */
+/* ------------------------------------------------------------------ */
+/* Quiet ground for the words, on the side of each scene kept clear for them */
+@media (min-width: 64rem) {
+  .scene-veil-dark {
+    background: linear-gradient(to right, rgb(20 8 8 / 0.82) 0%, rgb(20 8 8 / 0.55) 30%, transparent 56%);
+  }
+  .scene-veil-light {
+    background: linear-gradient(to right, rgb(248 244 237 / 0.94) 0%, rgb(248 244 237 / 0.78) 30%, transparent 58%);
+  }
 }
-.animate-marquee {
-  animation: marquee 42s linear infinite;
-  width: max-content;
-  will-change: transform;
+@property --strip {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
 }
+.light-strip-lit {
+  mask-image: linear-gradient(
+    100deg,
+    transparent calc(var(--strip) - 17%),
+    #000 calc(var(--strip) - 5%),
+    #000 calc(var(--strip) + 5%),
+    transparent calc(var(--strip) + 17%)
+  );
+}
+.petals > i {
+  position: absolute;
+  top: 0;
+  display: none;
+  width: 14px;
+  height: 11px;
+  border-radius: 80% 10% 70% 20%;
+  background: linear-gradient(130deg, #f0a233, #d9680c);
+}
+.petals > i:nth-child(1) { left: 12%; --fall: 78%; --drift: 40px; }
+.petals > i:nth-child(2) { left: 27%; --fall: 88%; --drift: -30px; scale: 0.8; }
+.petals > i:nth-child(3) { left: 41%; --fall: 70%; --drift: 56px; background: linear-gradient(130deg, #f0a5b6, #cc4d6f); }
+.petals > i:nth-child(4) { left: 55%; --fall: 92%; --drift: 24px; scale: 0.7; }
+.petals > i:nth-child(5) { left: 78%; --fall: 84%; --drift: -44px; }
+.petals > i:nth-child(6) { left: 88%; --fall: 74%; --drift: -20px; scale: 0.85; background: linear-gradient(130deg, #f0a5b6, #cc4d6f); }
+.petals > i:nth-child(7) { left: 66%; --fall: 96%; --drift: 34px; scale: 0.75; }
 
-@keyframes marqueeRev {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .world-scene > img {
+      animation: scene-approach linear both;
+      animation-timeline: view();
+    }
+    .light-strip {
+      animation: strip-cross linear both;
+      animation-timeline: view();
+    }
+    .light-strip[data-held] {
+      animation: none;
+    }
+    .petals > i {
+      display: block;
+      animation: petal-fall linear both;
+      animation-timeline: view();
+      animation-range: entry 30% exit 60%;
+    }
+  }
 }
-.animate-marquee-rev {
-  animation: marqueeRev 52s linear infinite;
-  width: max-content;
-  will-change: transform;
-}
-
-/* Cinematic film grain overlay */
-.film-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-}
-
-/* Slow cinematic zoom on hero media */
-@keyframes heroZoom {
+@keyframes scene-approach {
   from { transform: scale(1); }
-  to { transform: scale(1.12); }
+  to { transform: scale(1.09); }
 }
-.animate-hero-zoom {
-  animation: heroZoom 24s ease-out forwards;
+@keyframes strip-cross {
+  from { --strip: -10%; }
+  to { --strip: 110%; }
 }
-
-/* Slow editorial zoom */
-@keyframes kenburns {
-  from { transform: scale(1.02); }
-  to { transform: scale(1.12); }
-}
-.animate-kenburns {
-  animation: kenburns 18s ease-out forwards;
+@keyframes petal-fall {
+  from { top: -6%; transform: translateX(0) rotate(0deg); }
+  to { top: var(--fall); transform: translateX(var(--drift)) rotate(260deg); }
 }
 
-/* Continuous breathing zoom for a slide that stays mounted across an entire
-   crossfade rotation — unlike heroZoom/kenburns above (one-shot, `forwards`),
-   this loops so a slide re-entering the rotation is still drifting rather
-   than snapping back to scale(1). */
-@keyframes heroDrift {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
+/* ------------------------------------------------------------------ */
+/* Explore the Craft                                                    */
+/* ------------------------------------------------------------------ */
+/* A small ring, not a pulsing dot: easy to find, quiet over the garment.
+   The button is 44px; only the ring in its centre is drawn. */
+.craft-mark {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
 }
-.animate-hero-drift {
-  animation: heroDrift 14s ease-in-out infinite alternate;
+.craft-mark::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgb(43 28 24 / 0.4);
+  box-shadow: 0 0 0 1px rgb(43 28 24 / 0.5);
+  transition: inset 400ms var(--ease-lux), background-color 400ms var(--ease-lux);
 }
-
-/* Hero scroll cue. Defined here rather than as an inline arbitrary animation
-   so the reduced-motion block below can switch it off by class like every
-   other animation — an inline `animate-[scrollcue_...]` silently escaped it. */
-@keyframes scrollcue {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(250%); }
+.craft-mark:hover::after {
+  inset: 11px;
 }
-.animate-scrollcue {
-  animation: scrollcue 1.8s ease-in-out infinite;
+.craft-mark[aria-pressed="true"]::after {
+  inset: 10px;
+  background: var(--color-brand-ivory);
+}
+.craft-open {
+  animation: craft-open 900ms var(--ease-lux) both;
+}
+@keyframes craft-open {
+  from { opacity: 0; clip-path: inset(18% 18% 18% 18%); transform: scale(1.06); }
+  to { opacity: 1; clip-path: inset(0); transform: none; }
 }
 
 /* ------------------------------------------------------------------ */
 /* Reduced motion                                                      */
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee,
-  .animate-marquee-rev,
-  .animate-hero-zoom,
-  .animate-kenburns,
-  .animate-hero-drift,
-  .animate-scrollcue,
-  .animate-bounce {
+  .animate-bounce,
+  .craft-open {
     animation: none !important;
   }
   .reveal {
@@ -595,26 +736,11 @@ html.lenis body {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Hero — landscape phone compaction                                   */
-/* ------------------------------------------------------------------ */
-/* A landscape phone is wide enough to cross the md: width breakpoint but only
-   ~390px tall, so the hero's desktop rhythm (centred copy, generous margins)
-   both collides with the floating header and runs the CTA off screen. Tighten
-   the stack for that shape only — portrait phones and real desktops are
-   untouched. Kept here rather than as four repeated arbitrary variants on the
-   JSX so the rhythm stays adjustable in one place. */
-@media (min-width: 768px) and (max-height: 640px) {
-  [data-site-hero] .hero-eyebrow {
-    margin-bottom: 0.5rem;
-  }
-  [data-site-hero] h1 {
-    margin-bottom: 0.75rem;
-    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
-  }
-  [data-site-hero] .hero-tagline {
-    margin-bottom: 1rem;
-  }
+/* A filtered link waits for its filter before showing the grid; the script that
+   sets this is in CollectionHero. */
+html[data-seeding] [data-plp-grid],
+html[data-seeding] footer {
+  visibility: hidden;
 }
 
 /* ------------------------------------------------------------------ */
@@ -624,8 +750,8 @@ html.lenis body {
    end of the document and hides the footer's last row outright. Reserve its
    height (plus the iOS home-indicator inset) on any page that renders one,
    keyed off the bar's own marker so the two can never drift apart. Scoped to
-   the breakpoint where the bar actually exists — it is `md:hidden`. */
-@media (max-width: 767px) {
+   the breakpoint where the bar actually exists — it is `lg:hidden`. */
+@media (max-width: 1023px) {
   body:has([data-sticky-cta]) footer {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }

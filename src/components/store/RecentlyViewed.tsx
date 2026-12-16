@@ -50,7 +50,7 @@ export function RecentlyViewedStrip({
   return (
     <section className={className}>
       <div className="mb-8 flex items-end justify-between">
-        <h2 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h2 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           {title}
         </h2>
         <span className="h-px w-16 gold-rule-solid opacity-60" />

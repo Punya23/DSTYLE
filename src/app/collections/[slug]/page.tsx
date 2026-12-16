@@ -71,7 +71,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   const description = describe(collection.name, collection.description);
 
   return (
-    <div className="pt-[64px] sm:pt-[76px] bg-brand-ivory min-h-screen">
+    <div className="pt-[var(--chrome-h,100px)] sm:pt-[var(--chrome-h,112px)] bg-brand-ivory min-h-screen">
       <JsonLd
         data={[
           collectionPageSchema(collection.name, description, `/collections/${slug}`),

@@ -58,8 +58,8 @@ export default async function OrdersPage() {
             <div key={order.id} className="border border-brand-ivory-deep bg-white p-6">
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[11px] font-mono text-[#888888]">{orderRef(order.id)}</p>
-                  <p className="mt-0.5 text-[11px] font-sans text-[#888888]">
+                  <p className="text-[11px] font-mono text-brand-grey-dark">{orderRef(order.id)}</p>
+                  <p className="mt-0.5 text-[11px] font-sans text-brand-grey-dark">
                     {formatDate(order.createdAt)}
                   </p>
                 </div>
@@ -67,7 +67,7 @@ export default async function OrdersPage() {
                   <Badge variant={ORDER_STATUS_VARIANT[order.status]}>
                     {ORDER_STATUS_LABELS[order.status]}
                   </Badge>
-                  <p className="mt-1 text-[13px] font-sans font-medium text-black">
+                  <p className="mt-1 text-[13px] font-sans font-medium text-brand-ink">
                     {formatPrice(Number(order.totalAmount))}
                   </p>
                 </div>
@@ -90,13 +90,13 @@ export default async function OrdersPage() {
                       )}
                     </Link>
                     <div>
-                      <p className="text-[12px] font-sans font-medium text-black">
+                      <p className="text-[12px] font-sans font-medium text-brand-ink">
                         {item.sku.product.name}
                       </p>
-                      <p className="text-[11px] font-sans text-[#888888]">
+                      <p className="text-[11px] font-sans text-brand-grey-dark">
                         Size {item.sku.size} · Qty {item.quantity}
                       </p>
-                      <p className="mt-0.5 text-[12px] font-sans text-black">
+                      <p className="mt-0.5 text-[12px] font-sans text-brand-ink">
                         {formatPrice(Number(item.priceSnap) * item.quantity)}
                       </p>
                     </div>
@@ -107,14 +107,14 @@ export default async function OrdersPage() {
               <div className="mt-5 flex flex-wrap gap-5 border-t border-brand-ivory-deep pt-4">
                 <Link
                   href={`/account/orders/${order.id}`}
-                  className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+                  className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
                 >
                   Order details
                 </Link>
                 {(order.status === "SHIPPED" || order.status === "PACKED") && (
                   <Link
                     href={`/account/orders/${order.id}#tracking`}
-                    className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+                    className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
                   >
                     Track order
                   </Link>
@@ -122,7 +122,7 @@ export default async function OrdersPage() {
                 {order.status !== "PENDING" && order.status !== "CANCELLED" && (
                   <Link
                     href={`/account/invoices/${order.id}`}
-                    className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+                    className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
                   >
                     Invoice
                   </Link>

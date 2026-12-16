@@ -57,7 +57,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </p>
         <Link
           href={`/account/orders/${order.id}`}
-          className="link-reveal mt-4 inline-block text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+          className="link-reveal mt-4 inline-block text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
         >
           Back to order
         </Link>
@@ -87,7 +87,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/account/invoices"
-          className="text-[10px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-gold"
+          className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-gold-deep"
         >
           ← All invoices
         </Link>
@@ -97,34 +97,34 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <article id="invoice" className="border border-brand-ivory-deep bg-white p-8">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-brand-ivory-deep pb-6">
           <div>
-            <p className="font-display italic text-2xl text-black">Dstyle</p>
-            <p className="mt-1 text-[11px] font-sans text-[#888888]">
+            <p className="font-display italic text-2xl text-brand-ink">Dstyle</p>
+            <p className="mt-1 text-[11px] font-sans text-brand-grey-dark">
               Tax invoice · Prices inclusive of applicable taxes
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-sans tracking-luxe uppercase text-[#888888]">Invoice</p>
-            <p className="font-mono text-[13px] text-black">{invoiceNumber(order)}</p>
-            <p className="mt-1 text-[11px] font-sans text-[#888888]">
+            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">Invoice</p>
+            <p className="font-mono text-[13px] text-brand-ink">{invoiceNumber(order)}</p>
+            <p className="mt-1 text-[11px] font-sans text-brand-grey-dark">
               {formatDate(order.createdAt)}
             </p>
-            <p className="font-mono text-[11px] text-[#888888]">Order {orderRef(order.id)}</p>
+            <p className="font-mono text-[11px] text-brand-grey-dark">Order {orderRef(order.id)}</p>
           </div>
         </header>
 
         <div className="grid gap-6 border-b border-brand-ivory-deep py-6 sm:grid-cols-2">
           <div>
-            <p className="mb-2 text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+            <p className="mb-2 text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
               Billed to
             </p>
-            <p className="text-[12px] font-sans text-black">{order.user.name ?? "—"}</p>
+            <p className="text-[12px] font-sans text-brand-ink">{order.user.name ?? "—"}</p>
             <p className="text-[12px] font-sans text-[#666666]">{order.user.email}</p>
             {order.user.phone && (
               <p className="text-[12px] font-sans text-[#666666]">{order.user.phone}</p>
             )}
           </div>
           <div>
-            <p className="mb-2 text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+            <p className="mb-2 text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
               Shipped to
             </p>
             <address className="text-[12px] font-sans not-italic leading-relaxed text-[#666666]">
@@ -148,16 +148,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <table className="w-full py-6 text-left">
           <thead>
             <tr className="border-b border-brand-ivory-deep">
-              <th className="py-3 text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+              <th className="py-3 text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
                 Item
               </th>
-              <th className="py-3 text-right text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+              <th className="py-3 text-right text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
                 Qty
               </th>
-              <th className="py-3 text-right text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+              <th className="py-3 text-right text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
                 Unit
               </th>
-              <th className="py-3 text-right text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+              <th className="py-3 text-right text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
                 Amount
               </th>
             </tr>
@@ -165,9 +165,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <tbody>
             {order.items.map((item) => (
               <tr key={item.id} className="border-b border-brand-ivory-deep last:border-0">
-                <td className="py-3 text-[12px] font-sans text-black">
+                <td className="py-3 text-[12px] font-sans text-brand-ink">
                   {item.sku.product.name}
-                  <span className="block text-[11px] text-[#888888]">
+                  <span className="block text-[11px] text-brand-grey-dark">
                     Size {item.sku.size}
                     {item.sku.color ? ` · ${item.sku.color}` : ""} · {item.sku.skuCode}
                   </span>
@@ -178,7 +178,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 <td className="py-3 text-right text-[12px] font-sans text-[#666666]">
                   {formatPrice(Number(item.priceSnap))}
                 </td>
-                <td className="py-3 text-right text-[12px] font-sans text-black">
+                <td className="py-3 text-right text-[12px] font-sans text-brand-ink">
                   {formatPrice(Number(item.priceSnap) * item.quantity)}
                 </td>
               </tr>
@@ -207,17 +207,17 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <span>Shipping &amp; other</span>
             <span>{formatPrice(shipping)}</span>
           </div>
-          <div className="flex justify-between border-t border-brand-ivory-deep pt-2 font-medium text-black">
+          <div className="flex justify-between border-t border-brand-ivory-deep pt-2 font-medium text-brand-ink">
             <span>Total</span>
             <span>{formatPrice(total)}</span>
           </div>
-          <p className="pt-2 text-[11px] text-[#888888]">
+          <p className="pt-2 text-[11px] text-brand-grey-dark">
             {order.paymentMethod ? `Paid via ${order.paymentMethod}` : "Payment pending"}
             {order.razorpayPaymentId ? ` · ${order.razorpayPaymentId}` : ""}
           </p>
         </div>
 
-        <footer className="mt-8 border-t border-brand-ivory-deep pt-4 text-[11px] font-sans text-[#888888]">
+        <footer className="mt-8 border-t border-brand-ivory-deep pt-4 text-[11px] font-sans text-brand-grey-dark">
           Thank you for shopping with Dstyle. For anything at all, reply to your order email and
           we&apos;ll take care of it.
         </footer>

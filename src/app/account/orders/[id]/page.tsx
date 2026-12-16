@@ -73,14 +73,14 @@ export default async function OrderDetailPage({
         <div>
           <Link
             href="/account/orders"
-            className="text-[10px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-gold"
+            className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-gold-deep"
           >
             ← All orders
           </Link>
-          <h2 className="mt-3 font-display italic text-3xl text-black">
+          <h2 className="mt-3 font-display italic text-3xl text-brand-ink">
             Order {orderRef(order.id)}
           </h2>
-          <p className="mt-1 text-[12px] font-sans text-[#888888]">
+          <p className="mt-1 text-[12px] font-sans text-brand-grey-dark">
             Placed {formatDate(order.createdAt)}
           </p>
         </div>
@@ -91,16 +91,16 @@ export default async function OrderDetailPage({
 
       {/* Tracking */}
       <section id="tracking" className="border border-brand-ivory-deep bg-white p-6">
-        <h3 className="mb-6 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="mb-6 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Tracking
         </h3>
 
         {order.trackingNumber && (
           <div className="mb-6 border border-brand-ivory-deep bg-brand-ivory p-4">
-            <p className="text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
               {order.carrier ?? "Courier"} · Tracking number
             </p>
-            <p className="mt-1 font-mono text-[13px] text-black">{order.trackingNumber}</p>
+            <p className="mt-1 font-mono text-[13px] text-brand-ink">{order.trackingNumber}</p>
           </div>
         )}
 
@@ -108,7 +108,7 @@ export default async function OrderDetailPage({
 
         {order.events.some((e) => e.message || e.location) && (
           <div className="mt-6 border-t border-brand-ivory-deep pt-4">
-            <p className="mb-2 text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+            <p className="mb-2 text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
               Updates
             </p>
             <ul className="space-y-1.5">
@@ -127,7 +127,7 @@ export default async function OrderDetailPage({
 
       {/* Items */}
       <section className="border border-brand-ivory-deep bg-white p-6">
-        <h3 className="mb-5 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="mb-5 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Items
         </h3>
         <div className="space-y-5">
@@ -149,21 +149,21 @@ export default async function OrderDetailPage({
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/products/${item.sku.product.slug}`}
-                  className="text-[13px] font-sans font-medium text-black hover:text-brand-gold"
+                  className="text-[13px] font-sans font-medium text-brand-ink hover:text-brand-gold-deep"
                 >
                   {item.sku.product.name}
                 </Link>
-                <p className="text-[11px] font-sans text-[#888888]">
+                <p className="text-[11px] font-sans text-brand-grey-dark">
                   Size {item.sku.size}
                   {item.sku.color ? ` · ${item.sku.color}` : ""} · Qty {item.quantity}
                 </p>
-                <p className="mt-0.5 text-[12px] font-sans text-black">
+                <p className="mt-0.5 text-[12px] font-sans text-brand-ink">
                   {formatPrice(Number(item.priceSnap) * item.quantity)}
                 </p>
                 {order.status === "DELIVERED" && (
                   <Link
                     href="/account/reviews"
-                    className="mt-1.5 inline-block text-[10px] font-sans tracking-luxe uppercase text-brand-gold hover:underline"
+                    className="mt-1.5 inline-block text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep hover:underline"
                   >
                     Write a review
                   </Link>
@@ -178,7 +178,7 @@ export default async function OrderDetailPage({
             <span>Subtotal</span>
             <span>{formatPrice(subtotal)}</span>
           </div>
-          <div className="flex justify-between font-medium text-black">
+          <div className="flex justify-between font-medium text-brand-ink">
             <span>Total paid</span>
             <span>{formatPrice(Number(order.totalAmount))}</span>
           </div>
@@ -188,7 +188,7 @@ export default async function OrderDetailPage({
       {/* Delivery + payment */}
       <div className="grid gap-4 md:grid-cols-2">
         <section className="border border-brand-ivory-deep bg-white p-6">
-          <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+          <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
             Delivery Address
           </h3>
           <address className="text-[12px] font-sans not-italic leading-relaxed text-[#666666]">
@@ -209,7 +209,7 @@ export default async function OrderDetailPage({
         </section>
 
         <section className="border border-brand-ivory-deep bg-white p-6">
-          <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+          <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
             Payment
           </h3>
           <p className="text-[12px] font-sans text-[#666666]">
@@ -223,7 +223,7 @@ export default async function OrderDetailPage({
           {hasInvoice(order.status) && (
             <Link
               href={`/account/invoices/${order.id}`}
-              className="link-reveal mt-4 inline-block text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+              className="link-reveal mt-4 inline-block text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
             >
               View invoice
             </Link>
@@ -233,7 +233,7 @@ export default async function OrderDetailPage({
 
       {/* Returns */}
       <section className="border border-brand-ivory-deep bg-white p-6">
-        <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Returns
         </h3>
 
@@ -247,7 +247,7 @@ export default async function OrderDetailPage({
             </span>
             <Link
               href="/account/returns"
-              className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+              className="link-reveal text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
             >
               Manage return
             </Link>
@@ -259,13 +259,13 @@ export default async function OrderDetailPage({
             </p>
             <Link
               href={`/account/returns/new?orderId=${order.id}`}
-              className="link-reveal mt-3 inline-block text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+              className="link-reveal mt-3 inline-block text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
             >
               Request a return
             </Link>
           </>
         ) : (
-          <p className="text-[12px] font-sans text-[#888888]">
+          <p className="text-[12px] font-sans text-brand-grey-dark">
             {order.status === "DELIVERED"
               ? "The return window for this order has closed."
               : "Returns open once the order is delivered."}

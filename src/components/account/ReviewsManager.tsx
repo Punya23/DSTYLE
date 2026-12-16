@@ -73,12 +73,12 @@ export function ReviewsManager({
       {error && <p className="text-xs font-sans text-brand-wine">{error}</p>}
 
       <section>
-        <h3 className="mb-4 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="mb-4 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Awaiting your review
         </h3>
 
         {awaiting.length === 0 ? (
-          <p className="border border-brand-ivory-deep bg-white p-6 text-[12px] font-sans text-[#888888]">
+          <p className="border border-brand-ivory-deep bg-white p-6 text-[12px] font-sans text-brand-grey-dark">
             Nothing waiting — you&apos;ve reviewed everything that has reached you.
           </p>
         ) : (
@@ -90,7 +90,7 @@ export function ReviewsManager({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/products/${product.slug}`}
-                      className="text-[13px] font-sans font-medium text-black hover:text-brand-gold"
+                      className="text-[13px] font-sans font-medium text-brand-ink hover:text-brand-gold-deep"
                     >
                       {product.name}
                     </Link>
@@ -98,7 +98,7 @@ export function ReviewsManager({
                       <button
                         type="button"
                         onClick={() => setOpenProductId(product.id)}
-                        className="mt-2 block text-[10px] font-sans tracking-luxe uppercase text-brand-gold hover:underline"
+                        className="mt-2 block text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep hover:underline"
                       >
                         Write a review
                       </button>
@@ -122,7 +122,7 @@ export function ReviewsManager({
       </section>
 
       <section>
-        <h3 className="mb-4 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="mb-4 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Your reviews
         </h3>
 
@@ -137,7 +137,7 @@ export function ReviewsManager({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/products/${review.product.slug}`}
-                      className="text-[13px] font-sans font-medium text-black hover:text-brand-gold"
+                      className="text-[13px] font-sans font-medium text-brand-ink hover:text-brand-gold-deep"
                     >
                       {review.product.name}
                     </Link>
@@ -145,7 +145,7 @@ export function ReviewsManager({
                       <StarRating value={review.rating} />
                     </div>
                     {review.title && (
-                      <p className="mt-2 text-[12px] font-sans font-medium text-black">
+                      <p className="mt-2 text-[12px] font-sans font-medium text-brand-ink">
                         {review.title}
                       </p>
                     )}
@@ -159,14 +159,14 @@ export function ReviewsManager({
                         onClick={() =>
                           setEditingId(editingId === review.id ? null : review.id)
                         }
-                        className="text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+                        className="text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
                       >
                         {editingId === review.id ? "Close" : "Edit"}
                       </button>
                       <button
                         type="button"
                         onClick={() => remove(review.id)}
-                        className="text-[10px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-wine"
+                        className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-wine"
                       >
                         Delete
                       </button>

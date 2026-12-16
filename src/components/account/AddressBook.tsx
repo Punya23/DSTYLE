@@ -149,7 +149,7 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
           {addresses.map((address) => (
             <div key={address.id} className="border border-brand-ivory-deep bg-white p-5">
               <div className="mb-2 flex items-start justify-between gap-3">
-                <p className="text-[13px] font-sans font-medium text-black">{address.name}</p>
+                <p className="text-[13px] font-sans font-medium text-brand-ink">{address.name}</p>
                 {address.isDefault && <Badge variant="sand">Default</Badge>}
               </div>
               <address className="text-[12px] font-sans not-italic leading-relaxed text-[#666666]">
@@ -170,7 +170,7 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
                 <button
                   type="button"
                   onClick={() => startEdit(address)}
-                  className="text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+                  className="text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
                 >
                   Edit
                 </button>
@@ -180,7 +180,7 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
                       type="button"
                       disabled={busy}
                       onClick={() => makeDefault(address)}
-                      className="text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold disabled:opacity-40"
+                      className="text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep disabled:opacity-40"
                     >
                       Set as default
                     </button>
@@ -188,7 +188,7 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
                       type="button"
                       disabled={busy}
                       onClick={() => remove(address.id)}
-                      className="text-[10px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-wine disabled:opacity-40"
+                      className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-wine disabled:opacity-40"
                     >
                       Remove
                     </button>
@@ -206,7 +206,7 @@ export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
           className="max-w-xl space-y-4 border border-brand-ivory-deep bg-white p-6"
           noValidate
         >
-          <p className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+          <p className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
             {editingId ? "Edit address" : "New address"}
           </p>
 

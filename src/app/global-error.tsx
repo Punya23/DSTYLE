@@ -32,8 +32,8 @@ export default function GlobalError({
           padding: "24px",
           fontFamily:
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-          backgroundColor: "#f7f3ec",
-          color: "#17130f",
+          backgroundColor: "#f8f4ed",
+          color: "#2b1c18",
         }}
       >
         <div style={{ textAlign: "center", maxWidth: 420 }}>
@@ -42,7 +42,7 @@ export default function GlobalError({
               fontSize: 10,
               letterSpacing: "0.2em",
               textTransform: "uppercase",
-              color: "#a97c48",
+              color: "#7a5e30",
               marginBottom: 16,
             }}
           >
@@ -71,7 +71,7 @@ export default function GlobalError({
               fontWeight: 600,
               letterSpacing: "0.1em",
               textTransform: "uppercase",
-              backgroundColor: "#17130f",
+              backgroundColor: "#2b1c18",
               color: "#ffffff",
               textDecoration: "none",
             }}

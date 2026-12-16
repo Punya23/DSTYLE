@@ -28,7 +28,7 @@ export function StarRating({
           <span
             key={star}
             aria-hidden
-            className={cn("text-[15px] leading-none", star <= value ? "text-brand-gold" : "text-[#d8d2c8]")}
+            className={cn("text-[15px] leading-none", star <= value ? "text-brand-gold-deep" : "text-[#d8d2c8]")}
           >
             ★
           </span>
@@ -45,7 +45,7 @@ export function StarRating({
             <span
               className={cn(
                 "text-[20px] leading-none transition-colors",
-                star <= value ? "text-brand-gold" : "text-[#d8d2c8] hover:text-brand-gold/60"
+                star <= value ? "text-brand-gold-deep" : "text-[#d8d2c8] hover:text-brand-gold/60"
               )}
             >
               ★

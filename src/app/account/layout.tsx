@@ -46,13 +46,13 @@ export default async function AccountLayout({ children }: { children: React.Reac
     <div className="pt-[72px] min-h-screen bg-brand-ivory">
       <div className="mx-auto max-w-[1200px] px-6 py-12 lg:px-12 lg:py-16">
         <header className="mb-10">
-          <p className="mb-2 text-[11px] font-sans tracking-luxe uppercase text-brand-gold">
+          <p className="mb-2 text-[11px] font-sans tracking-luxe uppercase text-brand-gold-deep">
             Welcome back
           </p>
-          <h1 className="font-display italic text-4xl text-black lg:text-5xl">
+          <h1 className="font-display italic text-4xl text-brand-ink lg:text-5xl">
             {session.user.name ?? "My Account"}
           </h1>
-          <p className="mt-2 text-[12px] font-sans text-[#888888]">{session.user.email}</p>
+          <p className="mt-2 text-[12px] font-sans text-brand-grey-dark">{session.user.email}</p>
           <span className="mt-6 block h-px w-16 gold-rule-solid opacity-60" />
         </header>
 

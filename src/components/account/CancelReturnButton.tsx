@@ -32,7 +32,7 @@ export function CancelReturnButton({ returnId }: { returnId: string }) {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="text-[10px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-wine"
+          className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-wine"
         >
           Cancel return
         </button>
@@ -55,7 +55,7 @@ export function CancelReturnButton({ returnId }: { returnId: string }) {
       <button
         type="button"
         onClick={() => setConfirming(false)}
-        className="text-[10px] font-sans tracking-luxe uppercase text-[#888888] hover:underline"
+        className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark hover:underline"
       >
         Keep it
       </button>

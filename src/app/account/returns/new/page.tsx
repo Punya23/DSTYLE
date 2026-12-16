@@ -61,7 +61,7 @@ export default async function NewReturnPage({
           </p>
           <Link
             href={`/account/orders/${order.id}`}
-            className="link-reveal mt-4 inline-block text-[10px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+            className="link-reveal mt-4 inline-block text-[10px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
           >
             Back to order
           </Link>

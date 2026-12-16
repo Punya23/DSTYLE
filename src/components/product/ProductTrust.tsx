@@ -76,7 +76,7 @@ export function ProductTrust({
       <ul className="mt-4 divide-y divide-brand-line border-y border-brand-line">
         {rows.map((row) => (
           <li key={row.label} className="flex items-start gap-4 py-3.5">
-            <span aria-hidden className="mt-0.5 shrink-0 text-brand-gold">
+            <span aria-hidden className="mt-0.5 shrink-0 text-brand-gold-deep">
               {row.icon}
             </span>
             <div className="min-w-0">

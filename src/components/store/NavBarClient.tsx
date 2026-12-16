@@ -5,12 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronRight, Heart, Menu, Search, ShoppingBag, Sparkles, User, X } from "lucide-react";
+import { ChevronRight, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/store/cart";
 import { useAuthModal } from "@/store/auth-modal";
 import { useUIStore } from "@/store/ui";
-import { MagneticButton } from "@/components/ui/aceternity/magnetic-button";
+import { COMPANY } from "@/lib/company";
+import { Wordmark } from "./Wordmark";
 import { cn } from "@/lib/utils";
 
 /** One entry of the real collection taxonomy, resolved server-side by `NavBar`. */
@@ -207,13 +208,13 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
   };
 
   const linkClass = cn(
-    "link-reveal font-sans text-[11px] font-medium tracking-[0.18em] uppercase transition-colors duration-300",
-    overHero ? "text-white/85 hover:text-white" : "text-black hover:text-brand-gold"
+    "link-reveal font-sans text-[13px] transition-colors duration-300",
+    overHero ? "text-brand-ivory hover:text-white" : "text-brand-ink hover:text-brand-wine"
   );
   /** 44px minimum touch target on every icon control. */
   const iconClass = cn(
     "grid h-11 w-11 place-items-center transition-colors duration-300",
-    overHero ? "text-white/85 hover:text-brand-champagne" : "text-black hover:text-brand-gold"
+    overHero ? "text-brand-ivory hover:text-white" : "text-brand-ink hover:text-brand-wine"
   );
 
   return (
@@ -246,7 +247,10 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                 aria-label="Open menu"
                 aria-expanded={mobileOpen}
               >
-                <Menu size={22} strokeWidth={1.5} aria-hidden="true" />
+                <Menu size={22} strokeWidth={1.4} aria-hidden="true" />
+              </button>
+              <button type="button" className={cn("-ml-1 mr-auto md:hidden", iconClass)} onClick={openSearch} aria-label="Search">
+                <Search size={19} strokeWidth={1.4} aria-hidden="true" />
               </button>
 
               <nav
@@ -297,13 +301,13 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                                     href={`/collections/${c.slug}`}
                                     onClick={() => setMegaOpen(false)}
                                     transitionTypes={["nav-forward"]}
-                                    className="group flex items-baseline justify-between gap-3 py-2 text-black transition-colors hover:text-brand-gold"
+                                    className="group flex items-baseline justify-between gap-3 py-2 text-brand-ink transition-colors hover:text-brand-gold-deep"
                                   >
                                     <span className="font-display text-lg leading-snug">
                                       {c.name}
                                     </span>
                                     {c.productCount > 0 && (
-                                      <span className="font-sans text-[10px] tracking-luxe text-black/35">
+                                      <span className="font-sans text-[10px] tracking-luxe text-brand-grey-dark">
                                         {c.productCount}
                                       </span>
                                     )}
@@ -315,7 +319,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                                   href="/collections"
                                   onClick={() => setMegaOpen(false)}
                                   transitionTypes={["nav-forward"]}
-                                  className="mt-3 inline-flex items-center gap-2 border-t border-brand-line pt-3 font-sans text-[11px] tracking-luxe text-brand-gold uppercase"
+                                  className="mt-3 inline-flex items-center gap-2 border-t border-brand-line pt-3 font-sans text-[11px] tracking-luxe text-brand-gold-deep uppercase"
                                 >
                                   View all
                                   <ChevronRight size={13} aria-hidden="true" />
@@ -333,7 +337,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                                     href={link.href}
                                     onClick={() => setMegaOpen(false)}
                                     transitionTypes={["nav-forward"]}
-                                    className="block py-1.5 font-sans text-[11px] tracking-luxe text-black/60 uppercase transition-colors hover:text-brand-gold"
+                                    className="block py-1.5 font-sans text-[11px] tracking-luxe text-brand-ink-soft uppercase transition-colors hover:text-brand-gold-deep"
                                   >
                                     {link.label}
                                   </Link>
@@ -362,11 +366,11 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                                     />
                                   )}
                                 </div>
-                                <p className="mt-3 font-display text-base text-black transition-colors group-hover:text-brand-gold">
+                                <p className="mt-3 font-display text-base text-brand-ink transition-colors group-hover:text-brand-gold-deep">
                                   {c.name}
                                 </p>
                                 {c.description && (
-                                  <p className="mt-0.5 line-clamp-1 font-sans text-[10px] text-black/40">
+                                  <p className="mt-0.5 line-clamp-1 font-sans text-[10px] text-brand-grey-dark">
                                     {c.description}
                                   </p>
                                 )}
@@ -399,16 +403,14 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
               <Link
                 href="/"
                 transitionTypes={["nav-back"]}
+                aria-label="Dstyle, home"
                 className={cn(
-                  "absolute left-1/2 -translate-x-1/2 font-display whitespace-nowrap uppercase transition-colors duration-300",
-                  // The glyphs are ~30px tall; the flex centring gives the link
-                  // a 44px box so the home tap target clears the minimum.
-                  "flex min-h-11 items-center",
-                  "text-[1.15rem] tracking-[0.28em] sm:text-[1.3rem] sm:tracking-[0.34em] xl:text-[1.45rem] xl:tracking-[0.4em]",
-                  overHero ? "text-white" : "text-black"
+                  // min-h-11 gives the mark a full-size tap target.
+                  "absolute left-1/2 flex min-h-11 -translate-x-1/2 items-center transition-colors duration-300",
+                  overHero ? "text-brand-ivory" : "text-brand-ink"
                 )}
               >
-                Dstyle
+                <Wordmark className="h-[13px] w-auto sm:h-[15px] xl:h-[17px]" />
               </Link>
 
               {/* ---------------- Right: search + account cluster ----------- */}
@@ -423,8 +425,8 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                   className={cn(
                     "mr-2 hidden h-10 w-[180px] items-center gap-2.5 border px-3 text-left transition-colors duration-300 lg:flex xl:w-[230px]",
                     overHero
-                      ? "border-white/35 text-white/70 hover:border-white/70"
-                      : "border-brand-line text-black/45 hover:border-brand-gold/60"
+                      ? "border-brand-ivory/45 text-brand-ivory/90 hover:border-brand-ivory"
+                      : "border-brand-line text-brand-grey-dark hover:border-brand-gold/60"
                   )}
                 >
                   <Search size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -432,20 +434,17 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                     Search couture&hellip;
                   </span>
                 </button>
-
-                <MagneticButton strength={0.5} maxDistance={14} className="lg:hidden">
+                <span className="hidden md:inline-block lg:hidden">
                   <button type="button" className={iconClass} onClick={openSearch} aria-label="Search">
                     <Search size={19} strokeWidth={1.5} aria-hidden="true" />
                   </button>
-                </MagneticButton>
-
-                <MagneticButton strength={0.5} maxDistance={14} className="hidden sm:inline-block">
+                </span>
+                <span>
                   <Link href="/account/wishlist" className={iconClass} aria-label="Wishlist">
                     <Heart size={19} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
-                </MagneticButton>
-
-                <MagneticButton strength={0.5} maxDistance={14} className="hidden md:inline-block">
+                </span>
+                <span className="hidden md:inline-block">
                   {session?.user ? (
                     <Link href="/account" className={iconClass} aria-label="Account">
                       <User size={19} strokeWidth={1.5} aria-hidden="true" />
@@ -455,12 +454,12 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                       <User size={19} strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   )}
-                </MagneticButton>
-
-                <MagneticButton strength={0.5} maxDistance={14}>
+                </span>
+                <span>
                   <button
                     type="button"
                     className={cn("relative -mr-3 sm:mr-0", iconClass)}
+                    data-bag
                     onClick={openCart}
                     aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
                   >
@@ -473,14 +472,14 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                         transition={{ type: "spring", stiffness: 400, damping: 15 }}
                         className={cn(
                           "absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full font-sans text-[9px] font-semibold",
-                          overHero ? "bg-brand-champagne text-brand-ink" : "bg-brand-gold text-white"
+                          overHero ? "bg-brand-ivory text-brand-ink" : "bg-brand-wine text-brand-ivory"
                         )}
                       >
                         {cartCount}
                       </motion.span>
                     )}
                   </button>
-                </MagneticButton>
+                </span>
               </div>
             </div>
           </div>
@@ -500,7 +499,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
             className="fixed inset-0 z-[55] flex h-[100dvh] flex-col bg-brand-ivory pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
           >
             <div className="shell flex h-16 shrink-0 items-center justify-between border-b border-brand-line">
-              <span className="font-display text-xl tracking-[0.28em] uppercase">Dstyle</span>
+              <Wordmark className="h-[14px] w-auto text-brand-ink" />
               <button
                 ref={drawerCloseRef}
                 type="button"
@@ -515,10 +514,8 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
               </button>
             </div>
 
-            {/* `data-lenis-prevent` keeps smooth-scroll off the drawer, and
-                `overscroll-contain` stops the scroll chaining to the page. */}
+            {/* `overscroll-contain` stops the scroll chaining to the page. */}
             <div
-              data-lenis-prevent
               className="shell flex-1 overflow-y-auto overscroll-contain pb-[calc(3rem+env(safe-area-inset-bottom))]"
             >
               <button
@@ -527,17 +524,10 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                   closeDrawer();
                   openStylist();
                 }}
-                style={{ backgroundColor: "var(--color-brand-champagne)" }}
-                className="mt-4 flex min-h-11 w-full items-center gap-4 px-5 py-4 text-brand-ink ring-1 ring-brand-gold-deep/25"
+                className="mt-4 flex min-h-14 w-full items-center justify-between gap-4 bg-brand-wine px-5 text-left text-brand-ivory"
               >
-                <Sparkles size={20} className="shrink-0 text-brand-ink" aria-hidden="true" />
-                <span className="flex-1 text-left">
-                  <span className="block font-sans text-[14px] font-medium">Ask the Stylist</span>
-                  <span className="mt-0.5 block text-[10px] tracking-luxe text-brand-ink/60 uppercase">
-                    Tell us what you&rsquo;re dressing for
-                  </span>
-                </span>
-                <ChevronRight size={16} className="text-brand-ink/40" aria-hidden="true" />
+                <span className="font-display text-[1.25rem]">Your personal stylist</span>
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
 
               <button
@@ -546,7 +536,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                   closeDrawer();
                   openSearch();
                 }}
-                className="mt-3 flex min-h-11 w-full items-center gap-3 border border-brand-line px-5 py-3.5 text-brand-ink/45"
+                className="mt-3 flex min-h-11 w-full items-center gap-3 border border-brand-line px-5 py-3.5 text-brand-grey-dark"
               >
                 <Search size={17} strokeWidth={1.5} aria-hidden="true" />
                 <span className="font-sans text-[14px]">Search couture&hellip;</span>
@@ -588,10 +578,10 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                     key={link.label}
                     href={link.href}
                     onClick={closeDrawer}
-                    className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-ink uppercase transition-colors active:text-brand-gold"
+                    className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-ink uppercase transition-colors active:text-brand-gold-deep"
                   >
                     {link.label}
-                    <ChevronRight size={15} className="text-brand-gold" aria-hidden="true" />
+                    <ChevronRight size={15} className="text-brand-gold-deep" aria-hidden="true" />
                   </Link>
                 ))}
 
@@ -601,7 +591,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                   className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-ink uppercase"
                 >
                   Wishlist
-                  <ChevronRight size={15} className="text-brand-gold" aria-hidden="true" />
+                  <ChevronRight size={15} className="text-brand-gold-deep" aria-hidden="true" />
                 </Link>
 
                 {session?.user ? (
@@ -611,7 +601,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                     className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-ink uppercase"
                   >
                     My Account
-                    <ChevronRight size={15} className="text-brand-gold" aria-hidden="true" />
+                    <ChevronRight size={15} className="text-brand-gold-deep" aria-hidden="true" />
                   </Link>
                 ) : (
                   <button
@@ -623,7 +613,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                     className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-ink uppercase"
                   >
                     Sign In
-                    <ChevronRight size={15} className="text-brand-gold" aria-hidden="true" />
+                    <ChevronRight size={15} className="text-brand-gold-deep" aria-hidden="true" />
                   </button>
                 )}
 
@@ -631,7 +621,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                   <Link
                     href="/admin"
                     onClick={closeDrawer}
-                    className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-gold uppercase"
+                    className="flex min-h-11 items-center justify-between border-b border-brand-line py-4 font-sans text-[12px] tracking-luxe text-brand-gold-deep uppercase"
                   >
                     Admin Dashboard
                     <ChevronRight size={15} aria-hidden="true" />
@@ -640,13 +630,13 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
               </div>
 
               <a
-                href="https://instagram.com/dipti__shahh"
+                href={COMPANY.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={closeDrawer}
-                className="mt-8 inline-flex min-h-11 items-center font-sans text-[11px] tracking-luxe text-brand-gold uppercase"
+                className="mt-8 inline-flex min-h-11 items-center font-sans text-[11px] tracking-luxe text-brand-gold-deep uppercase"
               >
-                @dipti__shahh
+                {COMPANY.instagramHandle}
               </a>
             </div>
           </motion.div>

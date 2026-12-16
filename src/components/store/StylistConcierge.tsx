@@ -1,534 +1,142 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
-import { Sparkles, X, ArrowRight, Send, Mic } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowUp, Mic, X } from "lucide-react";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart";
 import { useAuthModal } from "@/store/auth-modal";
+import { useDialog } from "@/hooks/use-dialog";
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
+import { availabilityFor, fromPrice, isSoldOut } from "@/lib/inventory";
+import { COMPANY, whatsappUrl } from "@/lib/company";
 import { formatPrice, cn } from "@/lib/utils";
 import { isVideoUrl } from "@/lib/media";
 import type { Product } from "@/types";
 
-type Occasion = {
-  key: string;
-  chip: string;
-  collection: string | null;
-  reply: string;
-};
+/**
+ * The Dstyle Concierge.
+ *
+ * Laid out as a letter rather than a chat: the stylist's words in the display
+ * face, the customer's as quiet lines, and the pieces as a small shop you can
+ * buy from without leaving. Everything shown about a piece (photograph, price,
+ * sizes, stock) comes from the live catalogue, never from the model.
+ */
 
-const OCCASIONS: Occasion[] = [
-  { key: "bridal", chip: "I'm the bride", collection: "bridal", reply: "How wonderful — congratulations! Our bridal atelier hand-embroiders each lehenga over months. A few to begin with:" },
-  { key: "festive", chip: "Wedding guest · festive", collection: "festive", reply: "Perfect for the celebrations — these move beautifully through every rasm and ritual:" },
-  { key: "cocktail", chip: "A cocktail evening", collection: "cocktail", reply: "Evening glamour, coming right up. These carry an Indian soul into the modern night:" },
-  { key: "pret", chip: "Everyday luxury", collection: "pret", reply: "Refined ready-to-wear you can live in — the Pret edit:" },
-  { key: "browse", chip: "Just exploring", collection: null, reply: "Take your time — here's a little of everything from the House:" },
+const STARTERS = [
+  "I am attending a wedding",
+  "Help me find a bridal outfit",
+  "Show me festive looks",
+  "I need something for a cocktail evening",
+  "Help me choose my size",
+  "Find something within my budget",
+  "I want a custom outfit",
 ];
 
-const COLLECTION_LABEL: Record<string, string> = {
-  bridal: "Bridal", festive: "Festive", cocktail: "Cocktail", pret: "Pret",
-};
+type Offline = { collection: string | null; reply: string; handoff?: boolean };
 
-const NUDGE_SEEN_KEY = "dstyle-stylist-seen";
-/** How long the page is left alone before the stylist introduces itself. */
-const NUDGE_SHOW_MS = 4500;
-/** How long the bubble stays up before it retires itself. */
-const NUDGE_LIFETIME_MS = 6500;
-
-/** localStorage throws in private mode — a nudge is never worth a crash. */
-function readStylistSeen(): boolean {
-  try {
-    return localStorage.getItem(NUDGE_SEEN_KEY) !== null;
-  } catch {
-    // Storage unavailable: show the nudge once per load and move on.
-    return false;
-  }
-}
-
-function markStylistSeen() {
-  try {
-    localStorage.setItem(NUDGE_SEEN_KEY, "1");
-  } catch {
-    /* ignore */
-  }
-}
-
-function matchIntent(text: string): Occasion {
+/** What we say when the model can't be reached. Honest, and still useful. */
+function offlineReply(text: string): Offline {
   const t = text.toLowerCase();
-  if (/(brid|dulhan|my wedding|wedding day|shaadi|lehenga for my)/.test(t)) return OCCASIONS[0];
-  if (/(festi|diwali|sangeet|mehndi|guest|puja|celebrat|navratri|karwa)/.test(t)) return OCCASIONS[1];
-  if (/(cocktail|party|reception|evening|club|date)/.test(t)) return OCCASIONS[2];
-  if (/(everyday|casual|pret|work|daily|simple|kurta|office)/.test(t)) return OCCASIONS[3];
-  return OCCASIONS[4];
+  if (/(custom|bespoke|alter|made for me|made to)/.test(t)) return { collection: null, reply: "Custom pieces start with a conversation. Tell the house what you have in mind and someone will write back.", handoff: true };
+  if (/(size|fit|measure|bust|waist)/.test(t)) return { collection: null, reply: "Our size guide has body measurements for every size. If you fall between two, the house can advise on the cut.", handoff: true };
+  if (/(brid|dulhan|my wedding|shaadi)/.test(t)) return { collection: "bridal", reply: "Here is where I would begin, from the bridal collection." };
+  if (/(cocktail|party|reception|evening|club|date)/.test(t)) return { collection: "cocktail", reply: "For the evening, I would start with these." };
+  if (/(festi|diwali|sangeet|mehndi|wedding|guest|puja|celebrat|navratri|karwa)/.test(t)) return { collection: "festive", reply: "These carry well through a long day of celebrations." };
+  if (/(everyday|casual|pret|work|daily|simple|office)/.test(t)) return { collection: "pret", reply: "Easier pieces, for days that don't need an occasion." };
+  return { collection: null, reply: "Here are a few pieces from across the house. Tell me the occasion and I can narrow it down." };
 }
+
+const COLLECTION_LABEL: Record<string, string> = { bridal: "Bridal", festive: "Festive", cocktail: "Cocktail", pret: "Pret" };
 
 type Msg =
-  | { role: "bot"; text: string }
-  | { role: "user"; text: string }
-  | { role: "picks"; products: Product[]; collection: string | null };
+  | { role: "bot"; text: string; products?: Product[]; collection?: string | null; handoff?: boolean }
+  | { role: "user"; text: string };
 
 export function StylistConcierge() {
-  const { stylistOpen, openStylist, closeStylist, stylistSeed, clearStylistSeed } = useUIStore();
-  // The floating trigger sits above the cart drawer / search / auth surfaces in
-  // the stacking order, so hide it whenever one of those is open — otherwise the
-  // sparkle button and its nudge overlap (and block) their controls, e.g. the
-  // cart drawer's "Proceed to Checkout" button.
-  const cartOpen = useCartStore((s) => s.isOpen);
+  const { stylistOpen, openStylist, closeStylist, openEnquiry } = useUIStore();
+  const quickView = useUIStore((s) => s.quickView);
+  const enquiry = useUIStore((s) => s.enquiry);
   const searchOpen = useUIStore((s) => s.searchOpen);
+  const cartOpen = useCartStore((s) => s.isOpen);
   const authOpen = useAuthModal((s) => s.isOpen);
-  const overlayOpen = cartOpen || searchOpen || authOpen;
-  const [messages, setMessages] = useState<Msg[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [typing, setTyping] = useState(false);
-  const [input, setInput] = useState("");
-  const [showChips, setShowChips] = useState(true);
-  const [nudge, setNudge] = useState(false);
-  /** Set once the nudge has had its turn — it never comes back after that. */
-  const [nudgeDone, setNudgeDone] = useState(false);
-  const [voiceHint, setVoiceHint] = useState(false);
-  const [overHero, setOverHero] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
   const pathname = usePathname();
-  const isProductPage = pathname?.startsWith("/products/") ?? false;
+  const panelRef = useDialog<HTMLDivElement>(stylistOpen, closeStylist);
 
-  // Hide the floating trigger while the page's hero (if any) is in view — it
-  // competes with the hero's own CTAs. Re-checks on every route change since
-  // only the homepage has a [data-site-hero] element.
-  const [heroPathname, setHeroPathname] = useState(pathname);
-  if (heroPathname !== pathname) {
-    setHeroPathname(pathname);
-    setOverHero(false);
-  }
+  // Product pages have "Ask the stylist" in the purchase panel, and nothing may
+  // float over the garment there. Elsewhere the button waits until the hero has
+  // gone, clears the footer's links, and steps aside for any open drawer.
+  const [covered, setCovered] = useState(true);
   useEffect(() => {
-    const heroEl = document.querySelector("[data-site-hero]");
-    if (!heroEl) return;
-    const io = new IntersectionObserver(([entry]) => setOverHero(entry.isIntersecting), {
-      threshold: 0.15,
-    });
-    io.observe(heroEl);
+    const zones = [...document.querySelectorAll("[data-site-hero], footer")];
+    const showing = new Set<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) showing.add(e.target);
+          else showing.delete(e.target);
+        }
+        setCovered(showing.size > 0);
+      },
+      { threshold: 0.1 }
+    );
+    zones.forEach((z) => io.observe(z));
     return () => io.disconnect();
   }, [pathname]);
-
-  /** The floating trigger — and so the nudge that hangs off it — is on screen. */
-  const triggerVisible = !overHero && !overlayOpen;
-
-  // Fetch catalogue lazily
+  // On a phone the button would sit over whatever is being read, so it follows
+  // the same habit as the browser's own toolbar: gone on the way down, back on
+  // the way up. It is always in the menu.
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
-    if (stylistOpen && products.length === 0) {
-      fetch("/api/products?limit=50").then((r) => r.json()).then((d) => setProducts(d.products ?? [])).catch(() => {});
-    }
-  }, [stylistOpen, products.length]);
-
-  // First-visit nudge. It floats over whatever the shopper has scrolled to, so
-  // it introduces itself once and then retires on its own — left up (the old
-  // behaviour: dismissed only by a click) it sat across the product rails for
-  // the rest of the session. The sparkle button remains the permanent way in.
-  //
-  // Both timers are gated on the trigger actually being on screen. The bubble
-  // hangs off that button, so a countdown running while it is hidden (a shopper
-  // still reading the hero, or with the cart drawer open) would burn through the
-  // nudge's whole life and mark it seen without it ever having been rendered.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!triggerVisible || nudgeDone || readStylistSeen()) return;
-    const show = setTimeout(() => setNudge(true), NUDGE_SHOW_MS);
-    return () => clearTimeout(show);
-  }, [triggerVisible, nudgeDone]);
-
-  // Retire it once it has had its moment — measured in time actually on screen,
-  // so opening the cart or scrolling back to the hero pauses the clock rather
-  // than spending it on a bubble nobody can see.
-  const nudgeVisible = nudge && triggerVisible && !stylistOpen;
-  useEffect(() => {
-    if (!nudgeVisible) return;
-    const hide = setTimeout(() => {
-      setNudge(false);
-      setNudgeDone(true);
-      markStylistSeen();
-    }, NUDGE_LIFETIME_MS);
-    return () => clearTimeout(hide);
-  }, [nudgeVisible]);
-
-  // Greeting on first open (skipped when opened with a seeded question)
-  if (stylistOpen && messages.length === 0 && !stylistSeed) {
-    setMessages([{ role: "bot", text: "Namaste. I'm your Dstyle stylist — tell me what you're dressing for and I'll guide you to the right pieces." }]);
-  }
-
-  const scrollToBottom = (smooth = true) =>
-    scrollRef.current?.scrollTo({
-      top: scrollRef.current.scrollHeight,
-      behavior: smooth ? "smooth" : "auto",
-    });
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, typing]);
-
-  // Every other overlay in the app (Modal, SearchOverlay, FilterDrawer, the
-  // nav drawers) dismisses on Escape; this panel is hand-rolled rather than
-  // built on the shared <Modal>, so it needs the same listener explicitly.
-  useEffect(() => {
-    if (!stylistOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeStylist();
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 12) return;
+      setLeaving(y > last);
+      last = y;
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [stylistOpen, closeStylist]);
-
-  const dismissNudge = () => {
-    setNudge(false);
-    setNudgeDone(true);
-    markStylistSeen();
-  };
-
-  const handleOpen = () => {
-    dismissNudge();
-    openStylist();
-  };
-
-  const pickProducts = (collection: string | null, slugs: string[] = []) => {
-    if (slugs.length) {
-      const bySlug = slugs
-        .map((s) => products.find((p) => p.slug === s))
-        .filter((p): p is Product => Boolean(p));
-      if (bySlug.length) return bySlug.slice(0, 3);
-    }
-    if (collection) return products.filter((p) => p.collection?.slug === collection).slice(0, 3);
-    return products.slice(0, 3);
-  };
-
-  // Offline keyword flow — the graceful fallback when the AI route is unavailable.
-  const fallbackRespond = (userText: string) => {
-    const occasion = matchIntent(userText);
-    window.setTimeout(() => {
-      setTyping(false);
-      setMessages((m) => [
-        ...m,
-        { role: "bot", text: occasion.reply },
-        { role: "picks", products: pickProducts(occasion.collection), collection: occasion.collection },
-      ]);
-    }, 250);
-  };
-
-  // Ask Claude (the /api/stylist route); fall back to keywords on any error.
-  const respond = async (userText: string) => {
-    setShowChips(false);
-    setInput("");
-    const history: Msg[] = [...messages, { role: "user", text: userText }];
-    setMessages(history);
-    setTyping(true);
-
-    const conv = history
-      .filter((m): m is Extract<Msg, { role: "user" | "bot" }> => m.role === "user" || m.role === "bot")
-      .map((m) => ({ role: m.role === "user" ? ("user" as const) : ("assistant" as const), text: m.text }));
-    while (conv.length && conv[0].role !== "user") conv.shift();
-
-    try {
-      const res = await fetch("/api/stylist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: conv }),
-      });
-      const data = res.ok ? await res.json() : null;
-      if (!data || data.error) throw new Error("fallback");
-      setTyping(false);
-      const picks = pickProducts(data.collection ?? null, data.productSlugs ?? []);
-      setMessages((m) => [
-        ...m,
-        { role: "bot", text: data.reply as string },
-        ...(picks.length || data.collection
-          ? [{ role: "picks", products: picks, collection: data.collection ?? null } as Msg]
-          : []),
-      ]);
-    } catch {
-      fallbackRespond(userText);
-    }
-  };
-
-  const submitText = () => {
-    const t = input.trim();
-    if (!t) return;
-    respond(t);
-  };
-
-  // Voice input (browser Web Speech API — no key, no server). Interim words fill
-  // the box live; a final phrase is sent automatically.
-  const voice = useSpeechRecognition({
-    lang: "en-IN",
-    onInterim: (t) => setInput(t),
-    onFinal: (t) => {
-      setInput("");
-      respond(t);
-    },
-  });
-
-  // Opened from a product page with a seeded question → send it straight away.
-  useEffect(() => {
-    if (stylistOpen && stylistSeed) {
-      const seed = stylistSeed;
-      clearStylistSeed();
-      queueMicrotask(() => respond(seed));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stylistOpen, stylistSeed]);
-
-  // One-time "try voice" hint on first open (only where voice is supported).
-  useEffect(() => {
-    if (!stylistOpen || !voice.supported) return;
-    if (typeof window === "undefined" || localStorage.getItem("dstyle-voice-hint")) return;
-    const t1 = setTimeout(() => setVoiceHint(true), 900);
-    const t2 = setTimeout(() => setVoiceHint(false), 7000);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [stylistOpen, voice.supported]);
-
-  const dismissVoiceHint = () => {
-    setVoiceHint(false);
-    try {
-      localStorage.setItem("dstyle-voice-hint", "1");
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const restart = () => {
-    setMessages([{ role: "bot", text: "Of course — what else can I help you find?" }]);
-    setShowChips(true);
-  };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const quietPage = /^\/(products|checkout|reset-password)\b/.test(pathname ?? "");
+  const showTrigger = !covered && !quietPage && !stylistOpen && !cartOpen && !searchOpen && !authOpen && !quickView && !enquiry;
 
   return (
     <>
-      {/* Floating trigger + first-visit nudge — hidden while the page's hero is
-          in view; sits in the natural bottom-right corner everywhere, and only
-          lifts clear of the mobile "Select Size" bar on product pages. */}
-      <AnimatePresence>
-        {triggerVisible && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.25 }}
-            className={cn(
-              "fixed right-4 sm:right-5 z-[64] flex flex-col items-end gap-2.5",
-              isProductPage ? "bottom-24 md:bottom-5" : "bottom-5"
-            )}
-          >
-            <AnimatePresence>
-              {nudge && !stylistOpen && (
-                <motion.button
-                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  onClick={handleOpen}
-                  style={{ backgroundColor: "var(--color-brand-ink)" }}
-                  className="max-w-[230px] text-left text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.6)]"
-                >
-                  <span className="block text-[10px] tracking-luxe uppercase text-brand-champagne mb-1">
-                    Your stylist
-                  </span>
-                  <span className="block text-[13px] leading-snug font-sans">
-                    What are you dressing for?
-                  </span>
-                </motion.button>
-              )}
-            </AnimatePresence>
+      {showTrigger && (
+        <button
+          type="button"
+          onClick={openStylist}
+          className={cn(
+            leaving && "max-sm:hidden",
+            "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 min-h-11 border border-brand-ink/25 bg-brand-ivory px-4 font-sans text-[13px] text-brand-ink transition-colors hover:bg-brand-ink hover:text-brand-ivory sm:right-6 sm:bottom-6"
+          )}
+        >
+          Ask the stylist
+        </button>
+      )}
 
-            {!stylistOpen && (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handleOpen}
-                aria-label="Open the Dstyle stylist"
-                style={{ backgroundColor: "var(--color-brand-champagne)", color: "var(--color-brand-ink)" }}
-                className="grid place-items-center h-14 w-14 rounded-full shadow-[0_8px_22px_-6px_rgba(23,19,15,0.5)] border border-brand-ink/10"
-              >
-                <Sparkles size={22} strokeWidth={1.5} />
-              </motion.button>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Concierge panel */}
       <AnimatePresence>
         {stylistOpen && (
           <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeStylist} className="fixed inset-0 z-50 bg-brand-ink/45" />
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={closeStylist}
-              className="fixed inset-0 z-[68] bg-brand-ink/30 backdrop-blur-sm sm:bg-transparent sm:backdrop-blur-none"
-            />
-            <motion.div
-              initial={{ opacity: 0, y: "100%" }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: "100%" }}
-              transition={{ type: "spring", stiffness: 260, damping: 30 }}
-              className="fixed z-[69] inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[400px] h-[82vh] sm:h-[600px] max-h-[720px] bg-brand-ivory sm:rounded-2xl rounded-t-3xl overflow-hidden flex flex-col shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.3)] sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.4)]"
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="stylist-title"
+              tabIndex={-1}
+              initial={reduced ? { opacity: 0 } : { x: "100%" }}
+              animate={reduced ? { opacity: 1 } : { x: 0 }}
+              exit={reduced ? { opacity: 0 } : { x: "100%" }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[560px] flex-col bg-brand-ivory outline-none"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between px-5 py-4 bg-brand-ink text-white shrink-0">
-                <div className="flex items-center gap-3">
-                  <span className="grid place-items-center h-9 w-9 rounded-full bg-white/10 text-brand-champagne">
-                    <Sparkles size={16} strokeWidth={1.5} />
-                  </span>
-                  <div>
-                    <p className="font-display text-lg leading-none">The Stylist</p>
-                    <p className="text-[10px] tracking-luxe uppercase text-brand-champagne/70 mt-1">Dstyle Atelier</p>
-                  </div>
-                </div>
-                <button onClick={closeStylist} aria-label="Close" className="p-1 text-white/70 hover:text-white transition-colors">
-                  <X size={20} />
-                </button>
-              </div>
-
-              {/* Messages */}
-              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
-                {messages.map((m, i) => {
-                  if (m.role === "picks") {
-                    return (
-                      <div key={i} className="space-y-3">
-                        <div className="grid grid-cols-3 gap-2">
-                          {m.products.map((p) => {
-                            const img = p.images.find((im) => im.isPrimary) ?? p.images[0];
-                            return (
-                              <Link key={p.id} href={`/products/${p.slug}`} onClick={closeStylist} className="group block">
-                                <div className="relative aspect-[3/4] overflow-hidden bg-brand-ivory-deep rounded-[4px]">
-                                  {img && !isVideoUrl(img.url) && (
-                                    <Image src={img.url} alt={p.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" sizes="120px" />
-                                  )}
-                                </div>
-                                <p className="text-[9px] text-brand-ink mt-1 leading-tight line-clamp-1">{p.name}</p>
-                                <p className="text-[9px] text-brand-gold">{formatPrice(Math.min(...p.skus.map((sk) => sk.price)))}</p>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <Link
-                            href={m.collection ? `/collections?collection=${m.collection}` : "/collections"}
-                            onClick={closeStylist}
-                            style={{ backgroundColor: "var(--color-brand-ink)", color: "#ffffff" }}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 text-[10px] font-sans font-semibold tracking-luxe uppercase transition-[filter] hover:brightness-125"
-                          >
-                            View the {m.collection ? COLLECTION_LABEL[m.collection] : "Full"} Edit
-                            <ArrowRight size={13} />
-                          </Link>
-                          <button onClick={restart} className="px-4 py-2.5 text-[10px] font-sans tracking-luxe uppercase text-brand-ink/60 hover:text-brand-gold transition-colors">
-                            Ask again
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  }
-                  return (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
-                    >
-                      <div
-                        className={
-                          m.role === "user"
-                            ? "max-w-[80%] bg-brand-champagne text-brand-ink rounded-2xl rounded-br-sm px-4 py-2.5 text-[13px] leading-snug"
-                            : "max-w-[85%] bg-white text-brand-ink-soft rounded-2xl rounded-bl-sm px-4 py-3 text-[13px] leading-relaxed border border-brand-ivory-deep"
-                        }
-                      >
-                        {m.role === "user" ? (
-                          m.text
-                        ) : (
-                          <TypewriterText text={m.text} onReveal={() => scrollToBottom(false)} />
-                        )}
-                      </div>
-                    </motion.div>
-                  );
-                })}
-
-                {typing && (
-                  <div className="flex justify-start">
-                    <div className="bg-white border border-brand-ivory-deep rounded-2xl rounded-bl-sm px-4 py-3.5 flex items-center gap-1.5">
-                      {[0, 1, 2].map((d) => (
-                        <span key={d} className="h-1.5 w-1.5 rounded-full bg-brand-gold/60 animate-bounce" style={{ animationDelay: `${d * 0.15}s` }} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Occasion chips */}
-                {showChips && !typing && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {OCCASIONS.map((o) => (
-                      <button
-                        key={o.key}
-                        onClick={() => respond(o.chip)}
-                        className="px-3.5 py-2 rounded-full border border-brand-gold/40 text-[11px] font-sans text-brand-ink hover:bg-brand-ink hover:text-white hover:border-brand-ink transition-colors"
-                      >
-                        {o.chip}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Input */}
-              <div className="shrink-0 border-t border-brand-ivory-deep bg-white p-3 relative">
-                <AnimatePresence>
-                  {voiceHint && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 6 }}
-                      className="absolute -top-9 right-14 z-10 flex items-center gap-1.5 rounded-full bg-brand-ink px-3 py-1.5 text-[11px] font-sans text-white shadow-lg"
-                    >
-                      🎙️ Tap the mic to speak
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                <div className="flex items-center gap-2">
-                  <input
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && submitText()}
-                    placeholder="Tell me the occasion…"
-                    className="flex-1 bg-brand-ivory px-4 py-3 text-[13px] font-sans text-brand-ink placeholder:text-brand-ink/35 focus:outline-none rounded-full"
-                  />
-                  {voice.supported && (
-                    <button
-                      onClick={() => {
-                        dismissVoiceHint();
-                        if (voice.listening) voice.stop();
-                        else voice.start();
-                      }}
-                      aria-label={voice.listening ? "Stop listening" : "Speak to the stylist"}
-                      className={cn(
-                        "grid place-items-center h-11 w-11 shrink-0 rounded-full transition-colors",
-                        voice.listening
-                          ? "bg-brand-wine text-white animate-pulse"
-                          : "bg-brand-ivory text-brand-ink hover:bg-brand-champagne"
-                      )}
-                    >
-                      <Mic size={16} />
-                    </button>
-                  )}
-                  <button
-                    onClick={submitText}
-                    aria-label="Send"
-                    style={{ backgroundColor: "var(--color-brand-ink)", color: "var(--color-brand-champagne)" }}
-                    className="grid place-items-center h-11 w-11 shrink-0 rounded-full transition-[filter] hover:brightness-125"
-                  >
-                    <Send size={16} />
-                  </button>
-                </div>
-              </div>
+              <Conversation onClose={closeStylist} onHandoff={() => openEnquiry({ intent: "custom" })} />
             </motion.div>
           </>
         )}
@@ -537,36 +145,285 @@ export function StylistConcierge() {
   );
 }
 
-/**
- * Reveals the stylist's reply progressively, like a live assistant typing —
- * gives the concierge an LLM feel instead of text snapping in all at once.
- * Runs purely on the client; the underlying message text never changes, so it
- * types once per bot bubble and stays put.
- */
-function TypewriterText({ text, onReveal }: { text: string; onReveal?: () => void }) {
-  const [count, setCount] = useState(0);
-  const [prevText, setPrevText] = useState(text);
-  if (prevText !== text) {
-    setPrevText(text);
-    setCount(0);
-  }
+/** Kept across openings for as long as the page lives, so closing to look at a piece loses nothing. */
+let transcript: Msg[] = [];
+
+function Conversation({ onClose, onHandoff }: { onClose: () => void; onHandoff: () => void }) {
+  const seed = useUIStore((s) => s.stylistSeed);
+  const clearSeed = useUIStore((s) => s.clearStylistSeed);
+  const [messages, setMessages] = useState<Msg[]>(transcript);
+  const [thinking, setThinking] = useState(false);
+  const [input, setInput] = useState("");
+  const catalogue = useRef<Promise<Product[]> | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const alive = useRef(true);
+  const busy = useRef(false);
 
   useEffect(() => {
-    if (!text) return;
-    // Reveal ~2 chars per frame → a ~120-char reply finishes in under a second.
-    const id = window.setInterval(() => {
-      setCount((n) => {
-        const next = Math.min(n + 2, text.length);
-        if (next >= text.length) window.clearInterval(id);
-        return next;
-      });
-      onReveal?.();
-    }, 16);
-    return () => window.clearInterval(id);
-    // Re-run only when the text itself changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    transcript = messages;
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, thinking]);
 
-  // Zero-width space keeps the bubble height stable before the first character.
-  return <>{text.slice(0, count) || "​"}</>;
+  const loadCatalogue = useCallback(() => {
+    catalogue.current ??= fetch("/api/products?limit=50")
+      .then((r) => (r.ok ? r.json() : { products: [] }))
+      .then((d: { products?: Product[] }) =>
+        // Money columns arrive as strings over JSON.
+        (d.products ?? []).map((p) => ({ ...p, skus: p.skus.map((s) => ({ ...s, price: Number(s.price) })) }))
+      )
+      .catch(() => {
+        catalogue.current = null; // let the next question try again
+        return [];
+      });
+    return catalogue.current;
+  }, []);
+
+  const ask = useCallback(
+    async (text: string) => {
+      // One question at a time: a second would be answered without the first's reply.
+      if (busy.current) return;
+      busy.current = true;
+      const history: Msg[] = [...transcript, { role: "user", text }];
+      transcript = history;
+      setMessages(history);
+      setInput("");
+      setThinking(true);
+
+      const products = await loadCatalogue();
+      let answer: { reply: string; collection: string | null; slugs: string[]; handoff: boolean };
+      try {
+        const res = await fetch("/api/stylist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history.slice(-12).map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: m.text })) }),
+        });
+        const data = res.ok ? await res.json() : null;
+        if (!data?.reply) throw new Error("offline");
+        answer = { reply: data.reply, collection: data.collection ?? null, slugs: data.productSlugs ?? [], handoff: Boolean(data.handoff) };
+      } catch {
+        const o = offlineReply(text);
+        answer = { reply: o.reply, collection: o.collection, slugs: [], handoff: Boolean(o.handoff) };
+        if (!o.handoff) {
+          answer.slugs = products
+            .filter((p) => (!o.collection || p.collection?.slug === o.collection) && !isSoldOut(p.skus))
+            .slice(0, 3)
+            .map((p) => p.slug);
+        }
+      }
+      const picks = answer.slugs.flatMap((slug) => products.find((p) => p.slug === slug) ?? []);
+      const next: Msg[] = [...history, { role: "bot", text: answer.reply, products: picks, collection: answer.collection, handoff: answer.handoff }];
+      transcript = next;
+      busy.current = false;
+      if (!alive.current) return;
+      setThinking(false);
+      setMessages(next);
+    },
+    [loadCatalogue]
+  );
+
+  // Opened with a question already asked, from a product page or the quiz.
+  useEffect(() => {
+    if (!seed) return;
+    clearSeed();
+    queueMicrotask(() => void ask(seed));
+  }, [seed, clearSeed, ask]);
+
+  const voice = useSpeechRecognition({ lang: "en-IN", onInterim: setInput, onFinal: (t) => void ask(t) });
+  const whatsapp = whatsappUrl("Hello Dstyle, I've been talking to the stylist and would like to continue with the house.");
+
+  return (
+    <>
+      <header className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-9 sm:pt-8">
+        <h2 id="stylist-title" className="eyebrow pt-3.5">
+          Your Personal Stylist
+        </h2>
+        <button type="button" onClick={onClose} aria-label="Close the stylist" className="-mr-3 grid h-11 w-11 place-items-center text-brand-ink">
+          <X size={20} strokeWidth={1.4} aria-hidden />
+        </button>
+      </header>
+
+      <div ref={scrollRef} aria-live="polite" className="flex-1 overflow-y-auto overscroll-contain px-5 pb-8 sm:px-9">
+        <p className="mt-3 font-display text-[clamp(2.2rem,7vw,3.1rem)] leading-[1.02] tracking-[-0.015em] text-brand-ink text-balance">
+          What are you dressing for?
+        </p>
+
+        {messages.length === 0 && !thinking && (
+          <ul className="mt-7">
+            {STARTERS.map((s) => (
+              <li key={s} className="border-b border-brand-line">
+                <button type="button" onClick={() => void ask(s)} className="min-h-12 w-full text-left font-sans text-[16px] text-brand-ink underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
+                  {s}
+                </button>
+              </li>
+            ))}
+            <li className="pt-5">
+              <Link href="/style-quiz" onClick={onClose} className="link-quiet text-brand-ink-soft">
+                Or take the five-question style quiz
+              </Link>
+            </li>
+          </ul>
+        )}
+
+        <div className="mt-8 space-y-8">
+          {messages.map((m, i) =>
+            m.role === "user" ? (
+              <p key={i} className="border-l border-brand-gold pl-4 font-sans text-[15px] leading-relaxed text-brand-ink-soft">
+                <span className="sr-only">You asked: </span>
+                {m.text}
+              </p>
+            ) : (
+              <div key={i}>
+                <p className="font-sans text-[17px] leading-[1.6] text-brand-ink">{m.text}</p>
+                {m.products && m.products.length > 0 && (
+                  <ul className="mt-5 space-y-5">
+                    {m.products.map((p) => (
+                      <Recommendation key={p.id} product={p} onClose={onClose} />
+                    ))}
+                  </ul>
+                )}
+                {(m.collection || m.handoff) && (
+                  <div className="mt-4 flex flex-wrap gap-x-6">
+                    {m.collection && COLLECTION_LABEL[m.collection] && (
+                      <Link href={`/collections/${m.collection}`} onClick={onClose} className="link-quiet text-brand-ink">
+                        See all {COLLECTION_LABEL[m.collection]}
+                      </Link>
+                    )}
+                    {m.handoff && (
+                      <button type="button" onClick={onHandoff} className="link-quiet text-brand-ink">
+                        Ask the house directly
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          )}
+          {thinking && <p className="font-sans text-[15px] text-brand-ink-soft italic">Looking through the collection</p>}
+        </div>
+      </div>
+
+      <footer className="shrink-0 border-t border-brand-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-9">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = input.trim();
+            if (t && !thinking) void ask(t);
+          }}
+          className="flex items-center gap-1"
+        >
+          <label htmlFor="stylist-input" className="sr-only">
+            Tell the stylist about the occasion, your budget, colours or size
+          </label>
+          <input
+            id="stylist-input"
+            value={input}
+            maxLength={600}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="The occasion, a colour, a budget"
+            className="min-h-12 min-w-0 flex-1 bg-transparent font-sans text-base text-brand-ink placeholder:text-brand-grey-dark focus:outline-none"
+          />
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={() => (voice.listening ? voice.stop() : voice.start())}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? "Stop listening" : "Speak to the stylist"}
+              className={cn("grid h-11 w-11 shrink-0 place-items-center", voice.listening ? "bg-brand-wine text-brand-ivory" : "text-brand-ink")}
+            >
+              <Mic size={18} strokeWidth={1.4} aria-hidden />
+            </button>
+          )}
+          <button type="submit" disabled={!input.trim() || thinking} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center bg-brand-ink text-brand-ivory disabled:opacity-35">
+            <ArrowUp size={18} strokeWidth={1.6} aria-hidden />
+          </button>
+        </form>
+        <div className="flex flex-wrap items-center gap-x-5">
+          {whatsapp ? (
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="link-quiet text-brand-ink-soft">
+              Continue with the designer on WhatsApp
+            </a>
+          ) : (
+            <a href={COMPANY.instagram} target="_blank" rel="noopener noreferrer" className="link-quiet text-brand-ink-soft">
+              Continue with the designer on Instagram
+            </a>
+          )}
+          {messages.length > 0 && (
+            <button type="button" onClick={() => setMessages([])} className="link-quiet text-brand-ink-soft">
+              Start again
+            </button>
+          )}
+        </div>
+      </footer>
+    </>
+  );
+}
+
+/** One recommended piece, buyable in place. */
+function Recommendation({ product, onClose }: { product: Product; onClose: () => void }) {
+  const addItem = useCartStore((s) => s.addItem);
+  const [added, setAdded] = useState("");
+  const photo = product.images.find((i) => !isVideoUrl(i.url));
+  const sizes = availabilityFor(product.skus);
+  const open = sizes.some((s) => s.available);
+
+  return (
+    <li className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4">
+      <Link href={`/products/${product.slug}`} onClick={onClose} className="relative block aspect-[4/5] overflow-hidden bg-brand-ivory-deep">
+        {photo && <Image src={photo.url} alt={product.name} fill sizes="120px" className="object-cover object-top" />}
+      </Link>
+      <div className="min-w-0">
+        <Link href={`/products/${product.slug}`} onClick={onClose} className="font-sans text-[15px] leading-snug text-brand-ink">
+          {product.name}
+        </Link>
+        <p className="mt-0.5 font-sans text-[14px] text-brand-ink tabular-nums">{formatPrice(fromPrice(product.skus))}</p>
+        <p className="mt-2 font-sans text-[13px] text-brand-ink-soft">{open ? "Add a size to your bag" : "Sold out"}</p>
+        {open && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {sizes.map((s) => (
+              <button
+                key={s.skuId}
+                type="button"
+                disabled={!s.available}
+                aria-label={s.available ? `Add ${product.name}, size ${s.size}, to bag` : `Size ${s.size}, sold out`}
+                onClick={() => {
+                  addItem(
+                    {
+                      skuId: s.skuId,
+                      productId: product.id,
+                      productName: product.name,
+                      productSlug: product.slug,
+                      image: photo?.url ?? "",
+                      size: s.size,
+                      color: s.color,
+                      price: s.price,
+                      quantity: 1,
+                      stock: s.stock,
+                    },
+                    { silent: true }
+                  );
+                  setAdded(s.size);
+                }}
+                className={cn(
+                  "min-h-11 min-w-11 border px-3 font-sans text-[13px] transition-colors",
+                  added === s.size ? "border-brand-ink bg-brand-ink text-brand-ivory" : "border-brand-ink/30 text-brand-ink hover:border-brand-ink",
+                  !s.available && "border-brand-line text-brand-grey-dark line-through hover:border-brand-line"
+                )}
+              >
+                {s.size}
+              </button>
+            ))}
+          </div>
+        )}
+        <p role="status" className="mt-1.5 min-h-5 font-sans text-[13px] text-brand-wine">
+          {added && `Size ${added} is in your bag`}
+        </p>
+      </div>
+    </li>
+  );
 }

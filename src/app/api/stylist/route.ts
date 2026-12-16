@@ -3,13 +3,16 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { groqConfigured, groqJSON } from "@/lib/groq";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { SIZE_ROWS } from "@/data/sizing";
 
 /**
  * AI Stylist — a Groq-backed couture concierge.
  *
  * Takes the running conversation, grounds the model in the live Dstyle catalogue,
  * and returns a structured recommendation the frontend can render + navigate:
- *   { reply, collection, productSlugs }
+ *   { reply, collection, productSlugs, handoff }
+ * `handoff` is true when the request needs a person (custom work, alterations,
+ * a date we can't promise), and the panel then offers an appointment.
  *
  * Degrades gracefully: with no GROQ_API_KEY (or on any error) it returns a signal
  * the client uses to fall back to its built-in keyword flow — so the storefront
@@ -17,6 +20,8 @@ import { enforceRateLimit } from "@/lib/rate-limit";
  */
 
 export const runtime = "nodejs";
+
+const SIZE_CHART = SIZE_ROWS.map((r) => `${r.size} bust ${r.bust} waist ${r.waist} hip ${r.hip}`).join("; ");
 
 const COLLECTIONS = ["bridal", "festive", "cocktail", "pret"] as const;
 
@@ -37,7 +42,18 @@ const bodySchema = z.object({
     .max(50),
 });
 
-async function loadCatalogue() {
+interface CatalogueLine {
+  name: string;
+  slug: string;
+  collection: string;
+  material: string;
+  price: number | null;
+  /** Sizes that can be bought right now. */
+  sizes: string[];
+  colours: string;
+}
+
+async function loadCatalogue(): Promise<CatalogueLine[]> {
   try {
     const products = await prisma.product.findMany({
       where: { isVisible: true },
@@ -46,7 +62,7 @@ async function loadCatalogue() {
         slug: true,
         material: true,
         collection: { select: { slug: true, name: true } },
-        skus: { select: { price: true } },
+        skus: { select: { price: true, size: true, color: true, stock: true, isActive: true } },
       },
       take: 60,
     });
@@ -58,19 +74,21 @@ async function loadCatalogue() {
         collection: p.collection?.slug ?? "pret",
         material: p.material ?? "",
         price,
+        sizes: p.skus.filter((s) => s.isActive && s.stock > 0).map((s) => s.size),
+        colours: [...new Set(p.skus.map((s) => s.color).filter(Boolean))].join("/"),
       };
     });
   } catch {
-    return [] as Array<{ name: string; slug: string; collection: string; material: string; price: number | null }>;
+    return [];
   }
 }
 
-function buildSystemPrompt(catalogue: Awaited<ReturnType<typeof loadCatalogue>>) {
+function buildSystemPrompt(catalogue: CatalogueLine[]) {
   const lines = catalogue.map(
     (p) =>
       `- ${p.name} — ${p.collection}${p.material ? ` · ${p.material}` : ""}${
         p.price != null ? ` · ₹${p.price.toLocaleString("en-IN")}` : ""
-      } · slug: ${p.slug}`
+      }${p.colours ? ` · colour: ${p.colours}` : ""} · sizes in stock: ${p.sizes.join(", ") || "none, sold out"} · slug: ${p.slug}`
   );
   const catalogueBlock = lines.length
     ? lines.join("\n")
@@ -84,7 +102,12 @@ How you help:
 - Offer a touch of genuine styling insight — how a drape falls, what silhouette flatters, what pairs well, what's easy to carry through a long day — but keep it light and unforced.
 - When you recommend, pick the single best-fitting collection and 1–3 real pieces (exact slugs from the catalogue below) that match her occasion, colour and budget. Prefer giving picks over asking a second question.
 
-Voice: warm and concise, 1–3 sentences. At most one tasteful emoji, and usually none.
+- If she asks about size, use the house chart below (body measurements in inches) and recommend only a size that is in stock for the piece. Between two sizes, say the house can advise on that cut. If she gives her bust and waist, answer with her size straight away, naming the size and whether the piece she likes has it. Never guess measurements she hasn't given: ask for bust and waist.
+- Never state a delivery date, a making time, a discount, or a service you have not been told about. For custom pieces, alterations, family outfits, or anything needed by a particular date, set "handoff" to true and say the house will answer personally.
+
+House size chart: ${SIZE_CHART}
+
+Voice: warm and concise, 1–3 sentences. No emoji.
 
 CRITICAL — how to refer to pieces in your reply: the interface renders the product cards and a collection link for you. In your reply text, describe pieces ONLY by colour, fabric and silhouette — e.g. "this royal blue sequinned saree" or "a soft ivory-and-gold lehenga." NEVER write a specific product name (no "Rose Gold Anarkali", no capitalised piece names), never quote prices, never quote slugs. The cards below your message show her the exact pieces, so let them do that job.
 
@@ -103,11 +126,12 @@ Respond ONLY with a JSON object of exactly this shape, nothing else:
 {
   "reply": string,                       // your warm 1–3 sentence message to her
   "collection": "bridal" | "festive" | "cocktail" | "pret" | "none",
-  "product_slugs": string[]              // 0–3 exact slugs from the catalogue above
+  "product_slugs": string[],             // 0–3 exact slugs from the catalogue above, in stock
+  "handoff": boolean                     // true when a person at the house should take over
 }`;
 }
 
-type StylistJSON = { reply: string; collection: string; product_slugs: string[] };
+type StylistJSON = { reply: string; collection: string; product_slugs: string[]; handoff?: boolean };
 
 export async function POST(req: Request) {
   if (!groqConfigured()) {
@@ -148,7 +172,7 @@ export async function POST(req: Request) {
   const parsed = await groqJSON<StylistJSON>({
     messages: [{ role: "system", content: buildSystemPrompt(catalogue) }, ...convo],
     temperature: 0.65,
-    maxTokens: 640,
+    maxTokens: 1200,
   });
 
   if (!parsed || typeof parsed.reply !== "string") {
@@ -170,5 +194,6 @@ export async function POST(req: Request) {
       "Tell me a little about the occasion and I'll point you to the right pieces.",
     collection,
     productSlugs,
+    handoff: parsed.handoff === true,
   });
 }

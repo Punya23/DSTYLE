@@ -71,7 +71,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: ContactForm
         role="status"
         className="border border-brand-gold/30 bg-brand-gold/[0.05] px-6 py-10 text-center sm:px-10"
       >
-        <p className="eyebrow text-brand-gold">Message received</p>
+        <p className="eyebrow text-brand-gold-deep">Message received</p>
         <h2 className="display-3 mt-3 text-brand-ink">Thank you.</h2>
         <p className="body-copy mx-auto mt-3 max-w-[42ch]">
           A confirmation is on its way to your inbox, and someone from the house

@@ -182,6 +182,8 @@ export const CONTACT_TOPICS = [
   "Returns or refund",
   "Sizing and fit",
   "Made to measure",
+  "Atelier appointment",
+  "Custom couture",
   "Press or collaboration",
   "Something else",
 ] as const;
@@ -200,6 +202,16 @@ export const contactSchema = z.object({
     .max(2000, "Please keep it under 2000 characters"),
   /** Honeypot, as above. */
   company: z.string().max(200).optional(),
+  /**
+   * Optional reference picture from the atelier enquiry form, as a JPEG data
+   * URL. The browser re-encodes whatever was picked (which also strips EXIF
+   * location), so anything that isn't a small JPEG did not come from our form.
+   */
+  reference: z
+    .string()
+    .max(1_400_000, "That image is too large. Please choose a smaller one.")
+    .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/, "That image could not be read")
+    .optional(),
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;

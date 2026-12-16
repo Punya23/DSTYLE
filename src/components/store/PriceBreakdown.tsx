@@ -24,7 +24,7 @@ export function PriceBreakdown({
 
   return (
     <div className={cn("space-y-2", loading && "opacity-60 transition-opacity", className)}>
-      <div className={cn(row, "text-[#888888]")}>
+      <div className={cn(row, "text-brand-grey-dark")}>
         <span>Subtotal</span>
         <span>{formatPrice(quote.subtotal)}</span>
       </div>
@@ -40,7 +40,7 @@ export function PriceBreakdown({
       )}
 
       {quote.tax > 0 && (
-        <div className={cn(row, "text-[#888888]")}>
+        <div className={cn(row, "text-brand-grey-dark")}>
           {/* Inclusive pricing means the tax is already inside the subtotal —
               showing it as a separate addition would double-count it. */}
           <span>{quote.taxInclusive ? "Includes GST" : "GST"}</span>
@@ -51,7 +51,7 @@ export function PriceBreakdown({
         </div>
       )}
 
-      <div className={cn(row, "text-[#888888]")}>
+      <div className={cn(row, "text-brand-grey-dark")}>
         <span>Shipping</span>
         <span>
           {quote.shipping === 0 ? (
@@ -63,13 +63,13 @@ export function PriceBreakdown({
       </div>
 
       {quote.codFee > 0 && (
-        <div className={cn(row, "text-[#888888]")}>
+        <div className={cn(row, "text-brand-grey-dark")}>
           <span>Cash on delivery fee</span>
           <span>{formatPrice(quote.codFee)}</span>
         </div>
       )}
 
-      <div className="flex justify-between text-[14px] font-sans font-medium text-black border-t border-brand-ivory-deep pt-3 mt-3">
+      <div className="flex justify-between text-[14px] font-sans font-medium text-brand-ink border-t border-brand-ivory-deep pt-3 mt-3">
         <span>Total</span>
         <span>{formatPrice(quote.total)}</span>
       </div>
@@ -107,10 +107,10 @@ export function CouponField({
         <div className="flex items-center justify-between gap-3 border border-brand-gold/40 bg-brand-gold/5 px-3.5 py-2.5">
           <span className="flex items-center gap-2 min-w-0">
             <Check size={13} className="text-brand-gold-deep shrink-0" />
-            <span className="text-[12px] font-sans font-medium text-black truncate">
+            <span className="text-[12px] font-sans font-medium text-brand-ink truncate">
               {applied.code}
             </span>
-            <span className="text-[11px] font-sans text-[#888888] truncate">
+            <span className="text-[11px] font-sans text-brand-grey-dark truncate">
               {applied.label}
             </span>
           </span>
@@ -120,7 +120,7 @@ export function CouponField({
               applyCoupon(null);
               setDraft("");
             }}
-            className="shrink-0 p-1 text-[#888888] hover:text-brand-wine transition-colors"
+            className="shrink-0 p-1 text-brand-grey-dark hover:text-brand-wine transition-colors"
             aria-label="Remove coupon"
           >
             <X size={13} />
@@ -149,7 +149,7 @@ export function CouponField({
           }}
           placeholder="Coupon code"
           aria-label="Coupon code"
-          className="flex-1 min-w-0 border border-brand-ivory-deep bg-white px-3 py-2.5 text-[12px] font-sans tracking-wide text-black uppercase placeholder:text-[#ccc] placeholder:normal-case focus:outline-none focus:border-brand-gold transition-colors"
+          className="flex-1 min-w-0 border border-brand-ivory-deep bg-white px-3 py-2.5 text-[12px] font-sans tracking-wide text-brand-ink uppercase placeholder:text-[#ccc] placeholder:normal-case focus:outline-none focus:border-brand-gold transition-colors"
         />
         <button
           type="button"
@@ -173,7 +173,7 @@ export function CouponField({
               applyCoupon(null);
               setDraft("");
             }}
-            className="underline underline-offset-2 hover:text-black transition-colors"
+            className="underline underline-offset-2 hover:text-brand-ink transition-colors"
           >
             Remove
           </button>

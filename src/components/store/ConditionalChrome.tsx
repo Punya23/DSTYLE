@@ -28,8 +28,14 @@ export function ConditionalChrome({
 
   return (
     <>
+      <a
+        href="#main"
+        className="fixed top-2 left-2 z-[70] -translate-y-24 bg-brand-ivory px-5 py-3 font-sans text-[14px] text-brand-ink focus:translate-y-0"
+      >
+        Skip to content
+      </a>
       {nav}
-      <main className="relative z-10 bg-brand-ivory w-full min-w-0 rounded-b-[28px] sm:rounded-b-[40px] shadow-[0_40px_70px_-30px_rgba(23,19,15,0.35)]">
+      <main id="main" tabIndex={-1} className="relative z-10 w-full min-w-0 bg-brand-ivory outline-none">
         <PageTransition>{children}</PageTransition>
       </main>
       {footer}

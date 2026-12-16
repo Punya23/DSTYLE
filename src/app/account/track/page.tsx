@@ -47,7 +47,7 @@ export default async function TrackOrderPage() {
         description="Orders that have been paid for but not delivered yet."
       >
         {inTransit.length === 0 ? (
-          <p className="border border-brand-ivory-deep bg-white p-6 text-[12px] font-sans text-[#888888]">
+          <p className="border border-brand-ivory-deep bg-white p-6 text-[12px] font-sans text-brand-grey-dark">
             Nothing in transit right now.
           </p>
         ) : (
@@ -59,8 +59,8 @@ export default async function TrackOrderPage() {
                 className="flex flex-wrap items-center justify-between gap-3 border border-brand-ivory-deep bg-white p-5 transition-colors hover:border-brand-gold"
               >
                 <div>
-                  <p className="font-mono text-[11px] text-black">{orderRef(order.id)}</p>
-                  <p className="mt-0.5 text-[11px] font-sans text-[#888888]">
+                  <p className="font-mono text-[11px] text-brand-ink">{orderRef(order.id)}</p>
+                  <p className="mt-0.5 text-[11px] font-sans text-brand-grey-dark">
                     Placed {formatDate(order.createdAt)}
                     {order.trackingNumber
                       ? ` · ${order.carrier ?? "Courier"} ${order.trackingNumber}`

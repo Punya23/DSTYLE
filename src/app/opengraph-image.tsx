@@ -22,7 +22,7 @@ export default async function OpengraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "#17130f",
+          background: "#4a101f",
           color: "#faf7f2",
           fontFamily: "serif",
         }}

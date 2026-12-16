@@ -84,7 +84,7 @@ function Stars({ value }: { value: number }) {
         <span
           key={star}
           aria-hidden
-          className={cn("text-[13px] leading-none", star <= value ? "text-brand-gold" : "text-brand-grey-mid")}
+          className={cn("text-[13px] leading-none", star <= value ? "text-brand-gold-deep" : "text-brand-grey-mid")}
         >
           ★
         </span>
@@ -368,7 +368,7 @@ export function ProductTabs({
                 <span className="micro-label">{tab.label}</span>
                 <span
                   aria-hidden
-                  className="text-lg leading-none text-brand-gold md:hidden"
+                  className="text-lg leading-none text-brand-gold-deep md:hidden"
                 >
                   {selected ? "−" : "+"}
                 </span>

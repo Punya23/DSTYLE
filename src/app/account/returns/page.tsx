@@ -74,11 +74,11 @@ export default async function ReturnsPage() {
                 <div>
                   <Link
                     href={`/account/orders/${request.orderId}`}
-                    className="text-[11px] font-mono text-[#888888] hover:text-brand-gold"
+                    className="text-[11px] font-mono text-brand-grey-dark hover:text-brand-gold-deep"
                   >
                     Order {orderRef(request.orderId)}
                   </Link>
-                  <p className="mt-0.5 text-[11px] font-sans text-[#888888]">
+                  <p className="mt-0.5 text-[11px] font-sans text-brand-grey-dark">
                     Requested {formatDate(request.createdAt)} · {request.reason}
                   </p>
                 </div>
@@ -87,7 +87,7 @@ export default async function ReturnsPage() {
                     {RETURN_STATUS_LABELS[request.status]}
                   </Badge>
                   {request.refundAmount !== null && (
-                    <p className="mt-1 text-[12px] font-sans text-black">
+                    <p className="mt-1 text-[12px] font-sans text-brand-ink">
                       Refunded {formatPrice(Number(request.refundAmount))}
                     </p>
                   )}
@@ -108,10 +108,10 @@ export default async function ReturnsPage() {
                       )}
                     </div>
                     <div>
-                      <p className="text-[12px] font-sans font-medium text-black">
+                      <p className="text-[12px] font-sans font-medium text-brand-ink">
                         {line.orderItem.sku.product.name}
                       </p>
-                      <p className="text-[11px] font-sans text-[#888888]">
+                      <p className="text-[11px] font-sans text-brand-grey-dark">
                         Size {line.orderItem.sku.size} · Qty {line.quantity}
                       </p>
                     </div>
