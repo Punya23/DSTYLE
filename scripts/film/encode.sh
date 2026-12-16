@@ -33,7 +33,7 @@ film() {
       [h][s]overlay=$carry:shortest=1:format=auto,format=yuv420p,settb=1/24[b];
       [a][b]xfade=transition=fade:duration=0.33:offset=6.67[v]" \
     -map "[v]" -map 3:a -t 8.08 -r 24 \
-    -c:v libx264 -preset slow -crf "$crf" -g 6 -keyint_min 6 -sc_threshold 0 -profile:v high -pix_fmt yuv420p \
+    -c:v libx264 -preset slow -crf "$crf" -g 12 -keyint_min 12 -sc_threshold 0 -profile:v high -pix_fmt yuv420p \
     -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
     -c:a aac -b:a 96k -movflags +faststart "$@" "$out"
   echo "$out $(du -h "$out" | cut -f1)"
@@ -48,10 +48,10 @@ box() {
 
 L=$R/filmLs; [ -f "$R/film4k/0167.png" ] && L=$R/film4k
 if [ -f "$L/0167.png" ]; then
-  film "$L" "$R/wipeLs" "$R/final/hero-L.png" 1920 1080 24 "$OUT/first-thread-wide-1920.mp4"
-  film "$L" "$R/wipeLs" "$R/final/hero-L.png" 1280 720  25 "$OUT/first-thread-wide-1280.mp4"
+  film "$L" "$R/wipeLs" "$R/final/hero-L.png" 1600 900  29 "$OUT/first-thread-wide-1600.mp4"
+  film "$L" "$R/wipeLs" "$R/final/hero-L.png" 1280 720  29 "$OUT/first-thread-wide-1280.mp4"
 fi
-film "$R/filmPs"    "$R/wipePs" "$R/final/hero-P.png" 720  1280 26 "$OUT/first-thread-tall-720.mp4"
+film "$R/filmPs"    "$R/wipePs" "$R/final/hero-P.png" 720  1280 29 "$OUT/first-thread-tall-720.mp4"
 [ -f "$R/boxL/0071.png" ] && box "$R/boxL" 1280 720 "$OUT/dstyle-box-wide.mp4"
 [ -f "$R/boxP/0071.png" ] && box "$R/boxP" 720  900 "$OUT/dstyle-box-tall.mp4"
 

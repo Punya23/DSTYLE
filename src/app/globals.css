@@ -603,6 +603,30 @@ html[data-film] .film-runway > a {
   }
 }
 
+/* Short screens. An older phone held upright leaves no room for two lines above
+   her face, so the headline takes one; a phone on its side keeps only the
+   headline and the two actions. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .hero-title {
+    font-size: 9.4vw;
+    white-space: nowrap;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero-words {
+    max-width: none;
+  }
+  .hero-title {
+    font-size: 2.6rem;
+  }
+  .hero-aside.hero-aside {
+    display: none;
+  }
+  .hero-actions {
+    margin-top: 1.25rem;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Rooms: motion tied to the page's own scroll, so it costs no script   */
 /* and stops when the reader does. Browsers without scroll timelines    */

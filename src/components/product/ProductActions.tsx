@@ -436,7 +436,9 @@ export function ProductMobileBar(props: ProductActionsProps) {
               {hasPriceRange ? " onwards" : ""}
             </p>
           </div>
-          <button type="button" className="btn-primary min-h-12 shrink-0 px-6" onClick={() => setOpen(true)}>
+          {/* Building the sheet takes a slow phone a fifth of a second. Letting the
+              pressed button paint first is what makes the tap feel answered. */}
+          <button type="button" className="btn-primary min-h-12 shrink-0 px-6" onClick={() => requestAnimationFrame(() => setTimeout(() => setOpen(true)))}>
             {isSoldOut(props.skus) ? "Pre-book" : "Add to Bag"}
           </button>
         </div>

@@ -29,7 +29,7 @@ for (const shape of ["wide", "tall"]) {
   want(`/atelier/film/dstyle-box-${shape}`);
   files.add(`/atelier/film/dstyle-box-${shape}.mp4`);
 }
-for (const cut of ["wide-1920", "wide-1280", "tall-720"]) files.add(`/atelier/film/first-thread-${cut}.mp4`);
+for (const cut of ["wide-1600", "wide-1280", "tall-720"]) files.add(`/atelier/film/first-thread-${cut}.mp4`);
 want(craftImage("royal-blue-embellished-saree", "sequins"));
 for (const still of ["sketch", "cut", "thread", "hoop", "table"]) want(`/atelier/making/${still}`);
 

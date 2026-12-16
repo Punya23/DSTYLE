@@ -80,7 +80,7 @@ export function Opening({ look }: OpeningProps) {
       setPlaying(true);
       setFilmState("play");
       const shape = window.innerWidth / window.innerHeight >= 1 ? "wide" : "tall";
-      const size = shape === "wide" ? (window.innerWidth * Math.min(devicePixelRatio, 2) > 1500 ? "1920" : "1280") : "720";
+      const size = shape === "wide" ? (window.innerWidth * Math.min(devicePixelRatio, 2) > 1500 ? "1600" : "1280") : "720";
       const src = `/atelier/film/first-thread-${shape}-${size}.mp4`;
       if (!video.src.endsWith(src)) video.src = src;
       video.preload = "auto";
@@ -191,7 +191,7 @@ export function Opening({ look }: OpeningProps) {
   return (
     <section ref={sectionRef} data-site-hero className="film-runway relative bg-brand-ink" aria-label="The House of Dstyle">
       <script dangerouslySetInnerHTML={{ __html: DECIDE }} />
-      <div className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
+      <div className="sticky top-0 h-[100svh] min-h-[340px] overflow-hidden">
         <picture>
           <source media="(min-aspect-ratio: 1/1)" srcSet={wide.srcSet} sizes="100vw" />
           {/* eslint-disable-next-line jsx-a11y/alt-text -- the alt text is in the spread props */}
@@ -200,18 +200,18 @@ export function Opening({ look }: OpeningProps) {
         <div aria-hidden className="hero-shade absolute inset-0" />
 
         <div inert={playing} className="shell relative flex h-full flex-col justify-between pt-[calc(var(--chrome-h,112px)+0.5rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-brand-ivory landscape:justify-end landscape:pb-[clamp(2rem,7vh,5rem)]">
-          <div className="max-w-[46rem] landscape:max-w-[52vw]">
-            <h1 className="font-display text-[clamp(2.6rem,11.5vw,4rem)] leading-[0.95] tracking-[-0.02em] text-balance landscape:text-[clamp(2.75rem,7vw,8rem)]">
+          <div className="hero-words max-w-[46rem] landscape:max-w-[52vw]">
+            <h1 className="hero-title font-display text-[clamp(2.6rem,11.5vw,4rem)] leading-[0.95] tracking-[-0.02em] text-balance landscape:text-[clamp(2.75rem,7vw,8rem)]">
               The House <span className="italic">of</span> Dstyle
             </h1>
-            <p className="mt-6 hidden font-sans text-[16px] leading-relaxed text-brand-ivory/90 landscape:block">
+            <p className="hero-aside mt-6 hidden font-sans text-[16px] leading-relaxed text-brand-ivory/90 landscape:block">
               Indian couture by Dipti Shah.
               <br />
               Handcrafted in Mumbai.
             </p>
           </div>
 
-          <div className="landscape:mt-9">
+          <div className="hero-actions landscape:mt-9">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
               <Link href="/collections" transitionTypes={["nav-forward"]} className="btn-ivory">
                 Explore Collections
@@ -220,7 +220,7 @@ export function Opening({ look }: OpeningProps) {
                 Book an Atelier Appointment
               </button>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-6 landscape:mt-8 landscape:justify-start landscape:gap-8">
+            <div className="hero-aside mt-2 flex items-center justify-between gap-6 landscape:mt-8 landscape:justify-start landscape:gap-8">
               {/* Upright screens: under the actions, clear of the garment. */}
               <p className="font-sans text-[13px] leading-snug text-brand-ivory/90 landscape:hidden">
                 Indian couture by Dipti Shah.
@@ -237,7 +237,7 @@ export function Opening({ look }: OpeningProps) {
           {look && (
             <Link
               href={`/products/${look.slug}`}
-              className="absolute right-[clamp(1.25rem,5vw,5rem)] bottom-[clamp(2rem,7vh,5rem)] hidden max-w-[15rem] text-right font-sans text-[13px] leading-snug landscape:block"
+              className="hero-aside absolute right-[clamp(1.25rem,5vw,5rem)] bottom-[clamp(2rem,7vh,5rem)] hidden max-w-[15rem] text-right font-sans text-[13px] leading-snug landscape:block"
             >
               <span className="block text-brand-ivory/85">{look.name}</span>
               <span className="block tabular-nums text-brand-ivory/85">{formatPrice(look.price)}</span>

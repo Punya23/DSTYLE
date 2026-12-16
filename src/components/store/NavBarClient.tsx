@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -243,7 +243,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
                 ref={drawerTriggerRef}
                 type="button"
                 className={cn("-ml-3 md:hidden", iconClass)}
-                onClick={() => setMobileOpen(true)}
+                onClick={() => startTransition(() => setMobileOpen(true))}
                 aria-label="Open menu"
                 aria-expanded={mobileOpen}
               >
