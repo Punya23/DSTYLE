@@ -103,7 +103,6 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts"],
-    viewTransition: true,
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
