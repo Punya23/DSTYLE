@@ -10,7 +10,7 @@ def reset(w,h,spp=64,fps=24,transparent=False,bounces=6):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s=bpy.context.scene; s.render.engine='CYCLES'
     p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='METAL'; p.get_devices()
-    for d in p.devices: d.use=True
+    for d in p.devices: d.use = d.type != 'CPU'   # GPU only: with the CPU on as well, a busy machine stalls every frame (30 s vs 8 s)
     c=s.cycles; c.device='GPU'; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=0.02
     c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_use_gpu=True; c.max_bounces=bounces
     c.sample_clamp_indirect=4; c.caustics_reflective=False; c.caustics_refractive=False

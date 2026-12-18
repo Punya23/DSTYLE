@@ -6,7 +6,7 @@ fr=[];
 for q in A[5].split(','):
     a=q.split('-'); fr+=range(int(a[0]),int(a[-1])+1,int(A[6]) if len(A)>6 else 1)
 os.makedirs(out,exist_ok=True)
-S1,S2,S3,END=0,32,76,168                       # shot starts; 24 fps, 7 s before the fabric wipe
+S1,S2,S3,END=0,54,108,200                      # shot starts; 24 fps. Silk and needle get 2.25 s each: the opening breathes before the embroidery begins
 P=asp=='P'
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 eo=lambda a,b,x:1-(1-np.clip((x-a)/(b-a),0,1))**3
@@ -106,8 +106,8 @@ for f in fr:
             ax=np.array([.28,.22,1.0]); ax/=np.linalg.norm(ax); lift=max(0,g-work)*.5; tipp=tipp+ax*lift
             orient(needle,tipp,-ax*np.array([-1,-1,1]) if False else -ax); needle.hide_render=needle.children[0].hide_render=False
             orient(needle,tipp,ax); a=segs[min(i,n-1)][:2]; live_thread(curve([*a,float(H(*a))+.06],tipp+ax*EYE,(.16,-.1,-.30)))
-        z=ss(G*.10,G*.97,g); z=z**1.25
-        if not P: loc=mix((cx-.55,cy-1.5,2.05),(0,-4.0,11.2),z); tg=mix((cx,cy+.62,.12),(0,.40,0),z); ln=72+(62-72)*z
-        else:     loc=mix((cx-.40,cy-1.6,2.5),(0,-4.6,19.5),z); tg=mix((cx,cy+.60,.12),(0,.34,0),z); ln=62+(58-62)*z
+        z=ss(G*.10,G*.80,g); z=z**1.25      # settled by 7.6 s; the whole name is in frame, even cropped to a 360x800 phone, from 7.2 s when the line shows
+        if not P: loc=mix((cx-.55,cy-1.5,2.05),(0,-7.05,19.4),z); tg=mix((cx,cy+.62,.12),(0,.40,0),z); ln=72+(62-72)*z
+        else:     loc=mix((cx-.40,cy-1.6,2.5),(0,-5.65,24.0),z); tg=mix((cx,cy+.60,.12),(0,.34,0),z); ln=62+(58-62)*z
         place(cam,loc,tg,ln,2.4+3*z,mix((cx,cy+.75,.16),(0,.35,0),z))
     render(f'{out}/{f:04d}.png'); print('FRAME',f,flush=True)

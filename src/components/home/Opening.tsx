@@ -97,8 +97,11 @@ export function Opening({ look }: OpeningProps) {
 
       const tick = () => {
         raf = requestAnimationFrame(tick);
-        const length = video.duration || 8;
-        setLine(video.currentTime > 5.4 && video.currentTime < length - 1.15);
+        const length = video.duration || 9.4;
+        // The line joins once the whole name is in frame, even cropped to a
+        // 360x800 phone (film.py: S3 + 2.7 s), and leaves as the film dissolves
+        // into the hero.
+        setLine(video.currentTime > 7.2 && video.currentTime < length - 1.15);
         if (!scrub) return;
         const end = section.offsetTop + section.offsetHeight - window.innerHeight;
         const progress = Math.min(1, Math.max(0, (window.scrollY - scrub.from) / Math.max(1, end - scrub.from)));

@@ -9,7 +9,7 @@ cut out and laid in unaltered; the 3D set only receives its true shadow.
 
 | Script | Makes |
 | --- | --- |
-| `film.py` | Silk, needle, lotus embroidery, pull-back to the wordmark (168 frames, wide and tall) |
+| `film.py` | Silk, needle, lotus embroidery, pull-back to the wordmark (200 frames, wide and tall; `encode.sh` times the dissolve from the frame count) |
 | `wipe.py` | The silk passing the camera (cloth simulation, transparent) |
 | `court.py` | Hero courtyard |
 | `worlds.py` | The four collection rooms |
