@@ -129,6 +129,12 @@ export const useCartStore = create<CartStore>()(
       totalPrice: () =>
         get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
     }),
-    { name: "dstyle-cart", skipHydration: true }
+    {
+      name: "dstyle-cart",
+      // Loaded after mount by <Providers>, so server and first client render agree.
+      skipHydration: true,
+      // Only the bag itself is kept: a drawer left open must not reopen on the next page.
+      partialize: (s) => ({ items: s.items, saved: s.saved, couponCode: s.couponCode }),
+    }
   )
 );

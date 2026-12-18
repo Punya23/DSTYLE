@@ -24,7 +24,7 @@ export function Making() {
       </h2>
       <p className="mt-5 font-sans text-[16px] text-brand-ink-soft">Handcrafted in Mumbai.</p>
 
-      <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 lg:mt-20 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-16">
+      <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sideways:grid-cols-5 lg:mt-20 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-16">
         {STEPS.map((step, i) => {
           const picture = (
             <span className="relative block aspect-[4/5] overflow-hidden bg-brand-ivory-deep">
@@ -32,7 +32,7 @@ export function Making() {
             </span>
           );
           return (
-            <li key={step.title} className={cn(i === STEPS.length - 1 && "col-span-2", step.className)}>
+            <li key={step.title} className={cn(i === STEPS.length - 1 && "col-span-2 sideways:col-span-1", step.className)}>
               {step.href ? <Link href={step.href}>{picture}</Link> : picture}
               <h3 className="mt-3 font-display text-[1.5rem] leading-tight text-brand-ink lg:text-[1.9rem]">{step.title}</h3>
               <p className="mt-1 max-w-[36ch] font-sans text-[14px] leading-relaxed text-brand-ink-soft">{step.line}</p>

@@ -222,13 +222,13 @@ export function Opening({ look }: OpeningProps) {
             </div>
             <div className="hero-aside mt-2 flex items-center justify-between gap-6 landscape:mt-8 landscape:justify-start landscape:gap-8">
               {/* Upright screens: under the actions, clear of the garment. */}
-              <p className="font-sans text-[13px] leading-snug text-brand-ivory/90 landscape:hidden">
-                Indian couture by Dipti Shah.
+              <p className="font-sans text-[14px] leading-snug text-brand-ivory/90 landscape:hidden">
+                Indian couture by <span className="whitespace-nowrap">Dipti Shah.</span>
                 <br />
                 Handcrafted in Mumbai.
               </p>
               <span className="hidden font-sans text-[12px] text-brand-ivory/75 landscape:inline">Scroll to discover</span>
-              <button type="button" onClick={replay} className="link-quiet text-brand-ivory/80">
+              <button type="button" onClick={replay} className="link-quiet shrink-0 whitespace-nowrap text-brand-ivory/80">
                 Watch the film
               </button>
             </div>

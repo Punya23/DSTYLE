@@ -156,7 +156,7 @@ export function CouponField({
           onClick={submit}
           disabled={!draft.trim()}
           style={{ backgroundColor: "var(--color-brand-ink)", color: "#ffffff" }}
-          className="shrink-0 px-4 text-[10px] font-sans tracking-luxe uppercase transition-[filter,opacity] hover:brightness-125 disabled:opacity-40"
+          className="shrink-0 px-4 text-[11px] font-sans tracking-luxe uppercase transition-[filter,opacity] hover:brightness-125 disabled:opacity-40"
         >
           Apply
         </button>

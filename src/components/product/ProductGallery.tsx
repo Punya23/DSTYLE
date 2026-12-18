@@ -70,7 +70,11 @@ export function ProductGallery({ images, videos = [], productName, transitionNam
 
   const onScroll = () => {
     const el = stripRef.current;
-    if (el) setCurrent(Math.round(el.scrollLeft / el.clientWidth));
+    if (!el) return;
+    // A sideways phone shows several slides at once, so measure a slide, not the strip.
+    const slide = (el.firstElementChild as HTMLElement | null)?.offsetWidth || el.clientWidth;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    setCurrent(atEnd ? el.children.length - 1 : Math.round(el.scrollLeft / slide));
   };
 
   return (
@@ -110,9 +114,9 @@ export function ProductGallery({ images, videos = [], productName, transitionNam
               />
             </button>
           );
-          const box = <div className={cn("relative overflow-hidden bg-brand-ivory-deep", i === 0 ? "aspect-[3/4] lg:aspect-[4/5]" : "aspect-[3/4]")}>{frame}</div>;
+          const box = <div className={cn("fit-screen relative overflow-hidden bg-brand-ivory-deep [--fit-gap:8.5rem]", i === 0 ? "aspect-[3/4] lg:aspect-[4/5]" : "aspect-[3/4]")}>{frame}</div>;
           return (
-            <li key={slide.id} className={cn("w-full shrink-0 snap-start", i === 0 && "lg:col-span-2", i === slides.length - 1 && i > 0 && i % 2 === 1 && "lg:col-span-2")}>
+            <li key={slide.id} className={cn("w-full shrink-0 snap-start sideways:w-auto", i === 0 && "lg:col-span-2", i === slides.length - 1 && i > 0 && i % 2 === 1 && "lg:col-span-2")}>
               {i === 0 && transitionName ? (
                 <ViewTransition name={transitionName} share="morph">
                   {box}

@@ -22,9 +22,9 @@ export function NewArrivals({ products }: { products: Product[] }) {
           All new arrivals
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-12 lg:gap-x-7 lg:gap-y-20">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 sideways:grid-cols-4 lg:grid-cols-12 lg:gap-x-7 lg:gap-y-20">
         {products.map((p, i) => (
-          <div key={p.id} className={cn(i === 0 && "col-span-2", SPANS[i % SPANS.length])}>
+          <div key={p.id} className={cn(i === 0 && "col-span-2 sideways:col-span-1", SPANS[i % SPANS.length])}>
             <ProductCard product={p} sizes={i === 0 ? "(min-width: 1024px) 40vw, 100vw" : "(min-width: 1024px) 30vw, 50vw"} />
           </div>
         ))}

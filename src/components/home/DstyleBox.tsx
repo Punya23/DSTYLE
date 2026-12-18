@@ -11,6 +11,9 @@ import Link from "next/link";
  * only as the section approaches, and the still underneath (the open box) is
  * the whole experience for reduced motion, data saver or a failed download.
  */
+/** The wide cut plays where the `wide:` variant in globals.css applies. */
+const WIDE = "(min-width: 64rem), (orientation: landscape) and (max-height: 37.5rem)";
+
 export function DstyleBox() {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -42,7 +45,7 @@ export function DstyleBox() {
         if (!entry.isIntersecting) return;
         io.disconnect();
         try {
-          const shape = innerWidth >= 1024 ? "wide" : "tall";
+          const shape = matchMedia(WIDE).matches ? "wide" : "tall";
           const res = await fetch(`/atelier/film/dstyle-box-${shape}.mp4`, { signal: abort.signal });
           if (!res.ok) return;
           // A blob, so every seek is local and instant.
@@ -77,9 +80,9 @@ export function DstyleBox() {
 
   return (
     <section ref={sectionRef} aria-labelledby="box-title" className="relative overflow-hidden bg-[#6b2436] text-brand-ivory">
-      <div className="relative aspect-[4/5] w-full lg:aspect-[16/9]">
-        <Image src="/atelier/film/dstyle-box-tall" alt="An open ivory Dstyle box: folded burgundy silk with a gold lotus, and a card looped with gold thread" fill sizes="(min-width: 1024px) 1px, 100vw" className="object-cover lg:hidden" />
-        <Image src="/atelier/film/dstyle-box-wide" alt="" aria-hidden fill sizes="(min-width: 1024px) 100vw, 1px" className="hidden object-cover lg:block" />
+      <div className="relative aspect-[4/5] w-full wide:aspect-[16/9] sideways:max-h-[calc(100svh-3.5rem)]">
+        <Image src="/atelier/film/dstyle-box-tall" alt="An open ivory Dstyle box: folded burgundy silk with a gold lotus, and a card looped with gold thread" fill sizes="(min-width: 1024px) 1px, (orientation: landscape) and (max-height: 600px) 1px, 100vw" className="object-cover wide:hidden" />
+        <Image src="/atelier/film/dstyle-box-wide" alt="" aria-hidden fill sizes="(min-width: 1024px) 100vw, (orientation: landscape) and (max-height: 600px) 100vw, 1px" className="hidden object-cover wide:block" />
         <video ref={videoRef} muted playsInline preload="none" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-0" />
       </div>
       <div className="bg-brand-wine px-5 py-14 text-center sm:px-8 lg:py-20">

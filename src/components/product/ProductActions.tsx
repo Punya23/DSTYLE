@@ -317,7 +317,7 @@ export function ProductActions({
       {error && <p className="text-[12px] font-sans text-brand-wine">{error}</p>}
 
       {!isActive && (
-        <Badge variant="sand" className="w-full justify-center py-2.5 text-[10px] tracking-[0.2em]">
+        <Badge variant="sand" className="w-full justify-center py-2.5 text-[11px] tracking-[0.2em]">
           Coming Soon — Pre-Book Available
         </Badge>
       )}
@@ -357,7 +357,7 @@ export function ProductActions({
       )}
 
       {soldOut && isActive && (
-        <Badge variant="red" className="w-full justify-center py-2.5 text-[10px]">
+        <Badge variant="red" className="w-full justify-center py-2.5 text-[11px]">
           Sold Out — Pre-Book Instead
         </Badge>
       )}

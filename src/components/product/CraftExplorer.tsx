@@ -39,7 +39,7 @@ export function CraftExplorer({ slug, productName, material, children }: CraftEx
 
   return (
     <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)_minmax(15rem,3.4fr)] lg:items-start xl:gap-x-14">
-      <div className={cn("relative overflow-hidden bg-brand-ivory-deep", close && "max-lg:hidden")} style={{ aspectRatio: study.aspect }}>
+      <div className={cn("fit-screen relative overflow-hidden bg-brand-ivory-deep", close && "max-lg:hidden")} style={{ aspectRatio: study.aspect }}>
         <div
           className="absolute inset-0 transition-transform duration-[1100ms] ease-lux motion-reduce:transition-none lg:[transform:var(--lean)]"
           style={point ? ({ transformOrigin: `${point.x}% ${point.y}%`, "--lean": "scale(1.12)" } as React.CSSProperties) : undefined}
@@ -61,7 +61,7 @@ export function CraftExplorer({ slug, productName, material, children }: CraftEx
 
       <figure aria-live="polite" className={cn("min-w-0", !close && "max-lg:hidden")}>
         <div className="craft-open" key={item.id} style={{ transformOrigin: point ? `${point.x}% ${point.y}%` : "50% 50%" }}>
-          <ZoomPane src={craftImage(slug, item.id)} alt={`${productName}, ${item.label.toLowerCase()}`} sizes="(min-width: 1024px) 90vw, 200vw" className="aspect-[4/5] w-full bg-brand-ivory-deep" />
+          <ZoomPane src={craftImage(slug, item.id)} alt={`${productName}, ${item.label.toLowerCase()}`} sizes="(min-width: 1024px) 90vw, 200vw" className="fit-screen aspect-[4/5] w-full bg-brand-ivory-deep" />
         </div>
         <figcaption className="mt-4 lg:hidden">
           <span className="font-display text-[1.6rem] leading-tight">{item.label}</span>

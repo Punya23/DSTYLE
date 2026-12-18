@@ -6,6 +6,17 @@
 
 @import "tailwindcss";
 
+/* A phone held on its side: wide, but only ~320-430px tall. Upright layouts
+   (a 4:5 picture as wide as the screen) are three screens high there. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 37.5rem));
+/* The desktop arrangement of a full-bleed scene with words beside it, which is
+   also the one that fits a sideways phone. */
+@custom-variant wide {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 37.5rem) {
+    @slot;
+  }
+}
+
 @theme {
   /* ------------------------------------------------------------------ */
   /* Palette — a tight, warm couture system                              */
@@ -484,6 +495,13 @@ body {
 .link-reveal {
   position: relative;
 }
+/* A short text link whose underline must stay on the text: the touch area grows
+   to at least 44px tall around it instead of the box. */
+.hit-area::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.375rem;
+}
 .link-reveal::after {
   content: "";
   position: absolute;
@@ -612,6 +630,14 @@ html[data-film] .film-runway > a {
     white-space: nowrap;
   }
 }
+/* Taller upright phones. The photograph fills the screen's height, so her head
+   sits at a fixed share of it: the headline grows with the height too, and so
+   keeps the same clearance above her on every phone. */
+@media (min-height: 701px) and (max-width: 639px) and (orientation: portrait) {
+  .hero-title {
+    font-size: clamp(2.6rem, min(12.4vw, 5.6svh), 4rem);
+  }
+}
 @media (max-height: 500px) and (orientation: landscape) {
   .hero-words {
     max-width: none;
@@ -633,7 +659,7 @@ html[data-film] .film-runway > a {
 /* simply show the finished frame.                                      */
 /* ------------------------------------------------------------------ */
 /* Quiet ground for the words, on the side of each scene kept clear for them */
-@media (min-width: 64rem) {
+@media (min-width: 64rem), (orientation: landscape) and (max-height: 37.5rem) {
   .scene-veil-dark {
     background: linear-gradient(to right, rgb(20 8 8 / 0.82) 0%, rgb(20 8 8 / 0.55) 30%, transparent 56%);
   }
@@ -840,5 +866,32 @@ html[data-seeding] footer {
   ::view-transition-group(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+}
+
+/* An upright picture on a sideways phone keeps its shape and stops at the
+   screen's height (less the bar above it), centred, instead of running three
+   screens tall. Works on any box with an aspect ratio and no content of its own. */
+@media (orientation: landscape) and (max-height: 37.5rem) {
+  .fit-screen {
+    width: auto;
+    height: calc(100svh - var(--fit-gap, 5.5rem));
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+
+/* The narrowest phones (320px): a long action such as "Book an atelier
+   appointment" stays on one line. */
+@layer components {
+  @media (max-width: 359px) {
+    .btn-primary,
+    .btn-secondary,
+    .btn-invert,
+    .btn-ivory,
+    .btn-line-ivory {
+      padding-inline: 1rem;
+      letter-spacing: 0.1em;
+    }
   }
 }

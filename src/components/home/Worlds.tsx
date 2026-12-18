@@ -60,6 +60,10 @@ const WORLDS: Record<string, WorldCopy> = {
 };
 
 /** Whether a collection has a room of its own on the homepage. */
+/** `sizes` for the two scenes: the wide one shows where the `wide:` variant in globals.css applies. */
+const WIDE_ONLY = "(min-width: 1024px) 100vw, (orientation: landscape) and (max-height: 600px) 100vw, 1px";
+const TALL_ONLY = "(min-width: 1024px) 1px, (orientation: landscape) and (max-height: 600px) 1px, 100vw";
+
 export function hasRoom(slug: string): boolean {
   return slug in WORLDS;
 }
@@ -82,10 +86,11 @@ function Room({ world, copy, others }: { world: World; copy: WorldCopy; others: 
 
   return (
     <section id={world.slug} aria-labelledby={titleId} className={cn("scroll-mt-16 overflow-clip", copy.surface)}>
-      <div className="relative sm:min-h-[560px] lg:aspect-[16/9] lg:max-h-[94svh] lg:w-full">
-        <div className="world-scene relative aspect-[4/5] overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto">
-          <Image src={`/atelier/worlds/${world.slug}-tall`} alt={alt} fill sizes="(min-width: 1024px) 1px, 100vw" className="object-cover lg:hidden" />
-          <Image src={`/atelier/worlds/${world.slug}-wide`} alt="" aria-hidden fill sizes="(min-width: 1024px) 100vw, 1px" className="hidden object-cover object-[70%_100%] lg:block" />
+      <div className="relative sm:min-h-[560px] wide:aspect-[16/9] wide:max-h-[94svh] wide:w-full sideways:min-h-0">
+        <div className="world-scene relative aspect-[4/5] overflow-hidden wide:absolute wide:inset-0 wide:aspect-auto">
+          <Image src={`/atelier/worlds/${world.slug}-tall`} alt={alt} fill sizes={TALL_ONLY} className="object-cover wide:hidden" />
+          {/* Anchored low enough to keep her feet, high enough to keep her head when a short screen crops it. */}
+          <Image src={`/atelier/worlds/${world.slug}-wide`} alt="" aria-hidden fill sizes={WIDE_ONLY} className="hidden object-cover object-[70%_84%] wide:block" />
           <span aria-hidden className={cn("absolute inset-0", copy.dark ? "scene-veil-dark" : "scene-veil-light")} />
           {world.slug === "festive" && (
             <div aria-hidden className="petals pointer-events-none absolute inset-0">
@@ -96,13 +101,13 @@ function Room({ world, copy, others }: { world: World; copy: WorldCopy; others: 
           )}
         </div>
 
-        <div className="relative flex flex-col px-5 pt-8 sm:px-8 lg:h-full lg:w-[46%] lg:justify-end lg:px-[clamp(1.25rem,5vw,5rem)] lg:pb-[clamp(2.5rem,8vh,5.5rem)]">
+        <div className="relative flex flex-col px-5 pt-8 sm:px-8 wide:h-full wide:w-[46%] wide:justify-end wide:px-[clamp(1.25rem,5vw,5rem)] wide:pb-[clamp(2.5rem,8vh,5.5rem)] sideways:pt-4">
           <p className="eyebrow eyebrow-inherit">{copy.title}</p>
-          <h2 id={titleId} className="mt-2 font-display text-[clamp(3rem,6.6vw,7rem)] leading-[0.95] tracking-[-0.02em] text-balance">
+          <h2 id={titleId} className="mt-2 font-display text-[clamp(3rem,6.6vw,7rem)] leading-[0.95] tracking-[-0.02em] text-balance sideways:text-[length:min(3rem,11svh)]">
             {copy.headline}
           </h2>
-          <p className="mt-4 max-w-[32ch] font-sans text-[16px] leading-relaxed opacity-90">{copy.line}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2">
+          <p className="mt-4 max-w-[32ch] font-sans text-[16px] leading-relaxed opacity-90 sideways:mt-2 sideways:text-[15px]">{copy.line}</p>
+          <div className="mt-6 sideways:mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
             <Link href={`/collections/${world.slug}`} transitionTypes={["nav-forward"]} className={copy.dark ? "btn-ivory" : "btn-primary"}>
               Explore {world.name}
             </Link>
@@ -127,7 +132,7 @@ function Room({ world, copy, others }: { world: World; copy: WorldCopy; others: 
           </ul>
         </div>
 
-        <nav aria-label="Rooms" className="mt-10 flex flex-wrap gap-x-6">
+        <nav aria-label={`Other rooms, from ${world.name}`} className="mt-10 flex flex-wrap gap-x-6">
           {others.map((o) =>
             o.slug === world.slug ? null : (
               <a key={o.slug} href={`#${o.slug}`} className="link-quiet opacity-85">

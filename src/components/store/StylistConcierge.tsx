@@ -69,10 +69,11 @@ export function StylistConcierge() {
 
   // Product pages have "Ask the stylist" in the purchase panel, and nothing may
   // float over the garment there. Elsewhere the button waits until the hero has
-  // gone, clears the footer's links, and steps aside for any open drawer.
+  // gone, clears the footer's links and any form marked `data-no-float` (it would
+  // sit on the fields), and steps aside for any open drawer.
   const [covered, setCovered] = useState(true);
   useEffect(() => {
-    const zones = [...document.querySelectorAll("[data-site-hero], footer")];
+    const zones = [...document.querySelectorAll("[data-site-hero], footer, [data-no-float]")];
     const showing = new Set<Element>();
     const io = new IntersectionObserver(
       (entries) => {
@@ -167,7 +168,9 @@ function Conversation({ onClose, onHandoff }: { onClose: () => void; onHandoff: 
   }, []);
   useEffect(() => {
     transcript = messages;
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    // Follow the conversation once there is one; before that the panel opens at
+    // its top, on the question and the first prompts.
+    if (messages.length > 0 || thinking) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
 
   const loadCatalogue = useCallback(() => {

@@ -7,7 +7,7 @@ import { LazyEnquiry } from "./LazyEnquiry";
  */
 export function MadeForYou() {
   return (
-    <section id="appointment" aria-labelledby="custom-title" className="scroll-mt-20 bg-brand-ivory px-5 py-16 sm:px-8 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-32">
+    <section id="appointment" data-no-float aria-labelledby="custom-title" className="scroll-mt-20 bg-brand-ivory px-5 py-16 sm:px-8 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-32">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-24">
         <div>
           <h2 id="custom-title" className="display-1 text-brand-ink">

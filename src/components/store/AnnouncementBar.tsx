@@ -90,6 +90,8 @@ export function AnnouncementBar({ messages }: { messages: string[] }) {
           the tab order stop seeing it — the 0px shell only survives to animate. */}
       {!dismissed && (
         <div
+          role="region"
+          aria-label="Store notices"
           className="relative flex h-9 items-center justify-center"
           aria-hidden={scrolled || undefined}
         >
@@ -100,9 +102,9 @@ export function AnnouncementBar({ messages }: { messages: string[] }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.7, ease: "easeInOut" }}
-              // Truncates rather than wraps: at 320px a tracked uppercase line
-              // of this length cannot fit, and it must never widen the page.
-              className="absolute inset-x-10 truncate text-center font-sans text-[10px] leading-none tracking-[0.1em] text-brand-champagne uppercase sm:inset-x-12 sm:text-[11px] sm:tracking-[0.16em]"
+              // A phone gets up to two lines, so a message is never cut off
+              // mid-word; from 640px one line fits. Never wider than the bar.
+              className="absolute inset-x-12 line-clamp-2 text-center font-sans text-[11px] leading-[1.25] tracking-[0.08em] text-brand-champagne uppercase sm:truncate sm:leading-none sm:tracking-[0.16em]"
             >
               {messages[index % count]}
             </motion.p>

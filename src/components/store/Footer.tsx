@@ -35,13 +35,13 @@ const LEGAL_LINKS = [
 ];
 
 // 44px targets on touch, a tighter rhythm from `sm` up.
-const LINK = "link-reveal inline-flex min-h-11 items-center font-sans text-[14px] text-brand-ivory/80 transition-colors duration-300 hover:text-brand-ivory sm:min-h-8";
+const LINK = "link-reveal inline-flex min-h-11 items-center font-sans text-[14px] text-brand-ivory/80 transition-colors duration-300 hover:text-brand-ivory [@media(pointer:fine)]:min-h-8";
 
 export function Footer() {
   return (
     <footer className="relative bg-brand-ink text-brand-ivory">
-      <div className="shell grid grid-cols-2 gap-x-8 gap-y-12 pt-16 pb-12 md:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2.4fr))] lg:pt-24 lg:pb-16">
-        <div className="col-span-2 max-w-[26rem] md:col-span-1">
+      <div className="shell grid grid-cols-2 gap-x-8 gap-y-12 pt-16 pb-12 md:grid-cols-3 lg:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2.4fr))] lg:pt-24 lg:pb-16">
+        <div className="col-span-2 max-w-[26rem] md:col-span-3 lg:col-span-1">
           <p className="font-display text-[1.9rem] leading-[1.1] text-balance">New pieces and fittings, by letter.</p>
           <NewsletterSignup />
         </div>

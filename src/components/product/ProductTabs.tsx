@@ -98,7 +98,7 @@ function SpecList({ rows }: { rows: TabSpec[] }) {
     <dl className="grid grid-cols-[minmax(80px,auto)_1fr] gap-x-5 gap-y-3 sm:gap-x-8">
       {rows.map((row) => (
         <div key={row.label} className="contents">
-          <dt className="font-sans text-[10px] font-medium tracking-[0.18em] uppercase text-brand-grey-dark pt-0.5">
+          <dt className="font-sans text-[11px] font-medium tracking-[0.18em] uppercase text-brand-grey-dark pt-0.5">
             {row.label}
           </dt>
           <dd className="min-w-0 font-sans text-[13px] leading-[1.7] text-brand-ink-soft break-words">
@@ -198,7 +198,7 @@ export function ProductTabs({
                 >
                   <span className={s.inStock ? undefined : "line-through"}>{s.size}</span>
                   {!s.inStock && (
-                    <span className="text-[9px] tracking-[0.14em] uppercase">Sold out</span>
+                    <span className="text-[11px] tracking-[0.14em] uppercase">Sold out</span>
                   )}
                 </li>
               ))}

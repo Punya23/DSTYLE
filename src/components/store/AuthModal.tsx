@@ -335,7 +335,7 @@ export function AuthModal() {
                 </button>
               )}
 
-              <div className="px-8 sm:px-10 py-10">
+              <div className="px-6 sm:px-10 py-10">
                 {/* Header */}
                 <div className="text-center mb-8">
                   <div className="font-display text-2xl tracking-[0.28em] uppercase text-brand-ink">
@@ -433,7 +433,7 @@ export function AuthModal() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
-                          className="absolute right-3 bottom-3 p-1 text-[#a89f92] hover:text-brand-ink transition-colors"
+                          className="absolute right-1 bottom-1 grid h-10 w-10 place-items-center text-[#a89f92] hover:text-brand-ink transition-colors"
                           aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -446,7 +446,7 @@ export function AuthModal() {
                         <button
                           type="button"
                           onClick={() => switchMode("forgot")}
-                          className="text-[11px] font-sans text-brand-grey-dark hover:text-brand-gold-deep transition-colors"
+                          className="hit-area relative text-[12px] font-sans text-brand-grey-dark hover:text-brand-gold-deep transition-colors"
                         >
                           Forgot password?
                         </button>
@@ -498,14 +498,14 @@ export function AuthModal() {
                       </>
                     )}
 
-                    <p className="pt-1 text-center text-[11px] font-sans text-brand-grey-dark">
+                    <p className="pt-1 text-center text-[12px] font-sans text-brand-grey-dark">
                       {mode === "register" ? (
                         <>
                           Already have an account?{" "}
                           <button
                             type="button"
                             onClick={() => switchMode("signin")}
-                            className="text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
+                            className="hit-area relative text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
                           >
                             Sign in
                           </button>
@@ -516,7 +516,7 @@ export function AuthModal() {
                           <button
                             type="button"
                             onClick={() => switchMode("register")}
-                            className="text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
+                            className="hit-area relative text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
                           >
                             Create an account
                           </button>
@@ -525,7 +525,7 @@ export function AuthModal() {
                         <button
                           type="button"
                           onClick={() => switchMode("signin")}
-                          className="text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
+                          className="hit-area relative text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
                         >
                           Back to sign in
                         </button>
@@ -534,7 +534,7 @@ export function AuthModal() {
                   </div>
                 )}
 
-                <p className="mt-7 text-center text-[10px] font-sans text-[#aaa] leading-relaxed">
+                <p className="mt-7 text-center text-[11px] font-sans text-brand-grey-dark leading-relaxed">
                   By continuing you agree to our Terms &amp; Privacy Policy.
                 </p>
               </div>
@@ -550,7 +550,7 @@ function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3">
       <span className="h-px flex-1 bg-brand-ivory-deep" />
-      <span className="text-[10px] font-sans tracking-[0.2em] uppercase text-[#aaa]">{label}</span>
+      <span className="text-[11px] font-sans tracking-[0.2em] uppercase text-brand-grey-dark">{label}</span>
       <span className="h-px flex-1 bg-brand-ivory-deep" />
     </div>
   );

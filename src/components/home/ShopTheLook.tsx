@@ -13,13 +13,13 @@ import type { Product } from "@/types";
  * are left out until there is permission to use them.
  */
 const LOOKS: { src: string; slug: string; alt: string; shape: string; className: string }[] = [
-  { src: "/lookbook/01.jpg", slug: "tassel-work-lehenga", alt: "Bride lifting a sheer gold dupatta", shape: "aspect-[4/5] lg:aspect-auto lg:grow", className: "col-span-2 lg:col-span-5 lg:row-span-2" },
+  { src: "/lookbook/01.jpg", slug: "tassel-work-lehenga", alt: "Bride lifting a sheer gold dupatta", shape: "aspect-[4/5] lg:aspect-auto lg:grow", className: "col-span-2 sideways:col-span-1 lg:col-span-5 lg:row-span-2" },
   { src: craftImage("ivory-sequin-cutout-set", "tie"), slug: "ivory-sequin-cutout-set", alt: "Hands resting on a satin top with lines of sequins, tied at the back", shape: "aspect-[4/5]", className: "lg:col-span-3" },
   { src: craftImage("blush-sequin-floral-lehenga", "side"), slug: "blush-sequin-floral-lehenga", alt: "Blush puff-sleeved blouse and organza skirt in profile", shape: "aspect-[4/5]", className: "lg:col-span-4" },
   { src: craftImage("peach-striped-embroidered-set", "back"), slug: "peach-striped-embroidered-set", alt: "Peach corset set seen from behind", shape: "aspect-[4/5]", className: "lg:col-span-4" },
   { src: craftImage("emerald-mirrorwork-shirt-dress", "fringe"), slug: "emerald-mirrorwork-shirt-dress", alt: "Bottle-green shirt dress mid-step, fringe swinging", shape: "aspect-[4/5]", className: "lg:col-span-3" },
-  { src: "/products/champagne-rose-embellished-set/02.jpg", slug: "champagne-rose-embellished-set", alt: "Jewelled bustier and rose brocade panel, hand raised to the light", shape: "aspect-[4/5] lg:aspect-auto lg:grow", className: "col-span-2 lg:col-span-7" },
-  { src: "/lookbook/02.jpg", slug: "auspicious-hue-lehenga", alt: "Teal mirror-work halter choli", shape: "aspect-[4/5]", className: "col-span-2 lg:col-span-5" },
+  { src: "/products/champagne-rose-embellished-set/02.jpg", slug: "champagne-rose-embellished-set", alt: "Jewelled bustier and rose brocade panel, hand raised to the light", shape: "aspect-[4/5] lg:aspect-auto lg:grow", className: "col-span-2 sideways:col-span-1 lg:col-span-7" },
+  { src: "/lookbook/02.jpg", slug: "auspicious-hue-lehenga", alt: "Teal mirror-work halter choli", shape: "aspect-[4/5]", className: "col-span-2 sideways:col-span-1 lg:col-span-5" },
 ];
 
 export function ShopTheLook({ products }: { products: Product[] }) {
@@ -40,7 +40,7 @@ export function ShopTheLook({ products }: { products: Product[] }) {
           {COMPANY.instagramHandle} on Instagram
         </a>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12 lg:gap-5">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 sideways:grid-cols-4 lg:grid-cols-12 lg:gap-5">
         {looks.map((look) => (
           <li key={look.src} className={look.className}>
             <button type="button" onClick={() => openQuickView(look.product)} className="group flex h-full w-full flex-col text-left" aria-label={`Shop the look: ${look.product.name}`}>

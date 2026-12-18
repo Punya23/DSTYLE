@@ -202,7 +202,7 @@ export default function CheckoutPage() {
           <div className="mx-auto mb-8 grid place-items-center h-16 w-16 rounded-full border border-brand-gold text-brand-gold-deep text-2xl">
             ✓
           </div>
-          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-3">Order Confirmed</p>
+          <p className="text-[11px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-3">Order Confirmed</p>
           <h1 className="font-display italic text-4xl md:text-5xl text-brand-ink mb-5">Thank you.</h1>
           <p className="font-sans text-[14px] text-brand-ink-soft leading-relaxed mb-9">
             Your order is confirmed and a confirmation email is on its way. Our atelier will begin
@@ -243,7 +243,7 @@ export default function CheckoutPage() {
         <div className="max-w-[1100px] mx-auto px-6 lg:px-12 py-14 grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-12 lg:gap-16">
           {/* Address + payment */}
           <div>
-            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-2">Checkout</p>
+            <p className="text-[11px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-2">Checkout</p>
             <h1 className="font-display italic text-4xl text-brand-ink mb-9">Delivery Details</h1>
 
             {savedAddresses.length > 0 && (
@@ -278,7 +278,7 @@ export default function CheckoutPage() {
                           {saved.name}
                         </span>
                         {saved.isDefault && (
-                          <span className="text-[9px] font-sans tracking-luxe uppercase text-brand-gold-deep">
+                          <span className="text-[11px] font-sans tracking-luxe uppercase text-brand-gold-deep">
                             Default
                           </span>
                         )}
@@ -394,7 +394,7 @@ export default function CheckoutPage() {
                 {method === "cod" ? "Place Order" : `Pay ${formatPrice(quote.total)}`}
               </Button>
 
-              <p className="text-[10px] font-sans text-brand-grey-dark text-center tracking-wide">
+              <p className="text-[12px] font-sans text-brand-grey-dark text-center tracking-wide">
                 {method === "cod" ? "Pay in cash when your couture arrives" : "Secured by Razorpay · UPI · Cards · Netbanking"}
               </p>
             </div>

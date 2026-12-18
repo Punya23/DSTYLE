@@ -113,12 +113,12 @@ function QuickViewBody({ product, onClose }: { product: ProductCardData; onClose
     <>
       <div ref={galleryRef} tabIndex={0} aria-label="Photographs" className="flex shrink-0 snap-x snap-mandatory gap-1 overflow-x-auto overscroll-x-contain bg-brand-ivory-deep hide-scrollbar">
         {stills.map((img, i) => (
-          <div key={img.id} className="relative aspect-[4/5] w-[92%] shrink-0 snap-start">
-            <Image src={img.url} alt={img.altText ?? product.name} fill sizes="(min-width: 520px) 480px, 92vw" loading={i ? "lazy" : "eager"} className="object-cover object-top" />
+          <div key={img.id} className="fit-screen relative aspect-[4/5] w-[92%] shrink-0 snap-start [--fit-gap:2rem]">
+            <Image src={img.url} alt={img.altText ?? product.name} fill sizes="(min-width: 520px) 480px, 92vw" loading={i < 2 ? "eager" : "lazy"} /* the second one peeks in from the edge */ className="object-cover object-top" />
           </div>
         ))}
         {detail && (
-          <div className="relative aspect-[4/5] w-[92%] shrink-0 snap-start">
+          <div className="fit-screen relative aspect-[4/5] w-[92%] shrink-0 snap-start [--fit-gap:2rem]">
             <Image src={craftImage(product.slug, detail.id)} alt={`${product.name}: ${detail.label.toLowerCase()}`} fill sizes="(min-width: 520px) 480px, 92vw" className="object-cover" />
           </div>
         )}

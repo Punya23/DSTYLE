@@ -208,7 +208,7 @@ export function NavBarClient({ collections, announcement }: NavBarClientProps) {
   };
 
   const linkClass = cn(
-    "link-reveal font-sans text-[13px] transition-colors duration-300",
+    "link-reveal hit-area font-sans text-[13px] transition-colors duration-300",
     overHero ? "text-brand-ivory hover:text-white" : "text-brand-ink hover:text-brand-wine"
   );
   /** 44px minimum touch target on every icon control. */

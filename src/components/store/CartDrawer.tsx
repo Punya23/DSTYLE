@@ -98,7 +98,7 @@ export function CartDrawer() {
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+                <div className="flex-1 overflow-y-auto px-5 py-6 space-y-6 sm:px-6">
                   {items.map((item) => {
                     const problem = problems.find((p) => p.skuId === item.skuId);
                     return (
@@ -106,7 +106,7 @@ export function CartDrawer() {
                         <Link
                           href={`/products/${item.productSlug}`}
                           onClick={closeCart}
-                          className="relative h-36 w-[7.2rem] shrink-0 bg-brand-ivory-deep overflow-hidden"
+                          className="relative h-28 w-[5.6rem] shrink-0 bg-brand-ivory-deep overflow-hidden min-[360px]:h-36 min-[360px]:w-[7.2rem]"
                         >
                           {item.image && (
                             <Image
@@ -139,7 +139,7 @@ export function CartDrawer() {
                             </p>
                           )}
 
-                          <div className="flex items-center justify-between mt-3">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-3">
                             <div className="flex items-center border border-brand-ink/25">
                               <button
                                 onClick={() => updateQuantity(item.skuId, item.quantity - 1)}
@@ -165,7 +165,7 @@ export function CartDrawer() {
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-4 mt-1">
+                          <div className="flex flex-wrap items-center gap-x-4 mt-1">
                             <button
                               onClick={() => saveForLater(item.skuId)}
                               className="flex min-h-11 items-center gap-1.5 font-sans text-[13px] whitespace-nowrap text-brand-ink-soft transition-colors hover:text-brand-ink"

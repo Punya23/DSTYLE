@@ -13,7 +13,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={id}
-            className="text-[10px] font-sans font-medium tracking-[0.2em] uppercase text-brand-ink"
+            className="text-[11px] font-sans font-medium tracking-[0.16em] uppercase text-brand-ink"
           >
             {label}
           </label>

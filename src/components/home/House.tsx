@@ -17,7 +17,7 @@ export function House() {
   return (
     <section aria-labelledby="house-title" className="bg-brand-ivory-deep">
       <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[88svh]">
+        <div className="relative aspect-[4/3] sideways:aspect-[21/9] lg:aspect-auto lg:min-h-[88svh]">
           <Image
             src={PORTRAIT ?? "/atelier/making/table"}
             alt={PORTRAIT ? "Dipti Shah, founder and designer of Dstyle" : "Silk swatches, thread and a measuring tape on a linen-covered table (illustration)"}
