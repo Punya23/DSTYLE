@@ -29,6 +29,13 @@ const SOUND_KEY = "dstyle:sound";
 /** If the film can't start in this long, the visitor gets the shop instead. */
 const START_DEADLINE_MS = 3500;
 
+/**
+ * Shared by the photograph and the film, which ends on that photograph: framed
+ * differently, the hero would jump as the film goes. Upright screens keep the top
+ * of the picture, because cropping there lifts her face into the headline.
+ */
+const FRAMING = "h-full w-full object-cover object-[50%_60%] portrait:object-top";
+
 const DECIDE = `(function(){try{var d=document.documentElement,c=navigator.connection||{};
 if(localStorage.getItem("${SEEN_KEY}")||location.hash||matchMedia("(prefers-reduced-motion: reduce)").matches||c.saveData||/2g|3g/.test(c.effectiveType||"")||(navigator.deviceMemory||8)<3)return;
 d.dataset.film="play"}catch(e){}})()`;
@@ -198,7 +205,7 @@ export function Opening({ look }: OpeningProps) {
         <picture>
           <source media="(min-aspect-ratio: 1/1)" srcSet={wide.srcSet} sizes="100vw" />
           {/* eslint-disable-next-line jsx-a11y/alt-text -- the alt text is in the spread props */}
-          <img {...tall} className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
+          <img {...tall} className={`absolute inset-0 ${FRAMING}`} />
         </picture>
         <div aria-hidden className="hero-shade absolute inset-0" />
 
@@ -251,7 +258,7 @@ export function Opening({ look }: OpeningProps) {
 
         {/* ---------------- The film --------------------------------------- */}
         <div className="film-layer absolute inset-0 z-10 bg-[#1d0710]" aria-hidden={!playing}>
-          <video ref={videoRef} muted playsInline preload="none" className="h-full w-full object-cover object-[50%_60%]" />
+          <video ref={videoRef} muted playsInline preload="none" className={FRAMING} />
           <p className={`film-line ${line ? "is-in" : ""}`}>Every masterpiece begins with a thread.</p>
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-between p-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
             <button type="button" onClick={toggleSound} aria-pressed={sound} tabIndex={playing ? 0 : -1} className="film-button">

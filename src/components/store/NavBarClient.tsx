@@ -94,7 +94,10 @@ interface NavBarClientProps {
 
 export function NavBarClient({ collections, announcement }: NavBarClientProps) {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  // "/index" is the home page too: that is the path Vercel re-renders it under
+  // after a revalidation. Matching only "/" baked a solid bar into that HTML, and
+  // hydration keeps the server's classes, so it covered the hero until a scroll.
+  const isHome = pathname === "/" || pathname === "/index";
   const scrolled = useScrolled();
   const reduceMotion = useReducedMotion();
 

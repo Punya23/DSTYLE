@@ -104,7 +104,7 @@ export function AnnouncementBar({ messages }: { messages: string[] }) {
               transition={{ duration: reduceMotion ? 0 : 0.7, ease: "easeInOut" }}
               // A phone gets up to two lines, so a message is never cut off
               // mid-word; from 640px one line fits. Never wider than the bar.
-              className="absolute inset-x-12 line-clamp-2 text-center font-sans text-[11px] leading-[1.25] tracking-[0.08em] text-brand-champagne uppercase sm:truncate sm:leading-none sm:tracking-[0.16em]"
+              className="absolute inset-x-12 line-clamp-2 text-center text-balance font-sans text-[11px] leading-[1.25] tracking-[0.08em] text-brand-champagne uppercase sm:truncate sm:leading-none sm:tracking-[0.16em]"
             >
               {messages[index % count]}
             </motion.p>
