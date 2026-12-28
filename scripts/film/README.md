@@ -36,5 +36,9 @@ node scripts/build-media.mjs <shoots> <renders>
 scripts/film/encode.sh <renders> [master-dir]
 ```
 
+The two cuts tell the last shot differently. Wide, the name is already on the silk and
+the camera backs away from it. Upright, the name is wider than the frame until the
+camera is nearly home, so it is sewn in once all of it fits (checked down to 360x800).
+
 `dstyle.png` and `by.png` are rasters of the existing wordmark's outlines; the
 embroidery generator stitches across every stroke along its shortest chord.

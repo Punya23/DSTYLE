@@ -68,6 +68,9 @@ def needle_s3(k):
     """k: continuous stitch counter. up through a, over, down through b"""
     i=min(int(k),n-1); ph=k-int(k); a=segs[i][:2]; b=segs[i][2:]; pa=np.array([*a,float(H(*a))+.09]); pb=np.array([*b,float(H(*b))+.09])
     p=pa*(1-ph)+pb*ph; p[2]+=.62*np.sin(np.pi*np.clip(ph*1.05,0,1))**1.2-.10; return i,p
+def sewn(seg,u):
+    """the first u (0-1) of some lettering, sewn left to right"""
+    x=(seg[:,0]+seg[:,2])/2; return seg[x<=x.min()+(x.max()-x.min())*u] if u>0 else seg[:0]
 for f in fr:
     if os.path.exists(f'{out}/{f:04d}.png'): continue
     t=f/24; H.t=t; H.tent=0; H.settle=0; H.flat=1; e.clear(); live_thread(None); needle.hide_render=True; needle.children[0].hide_render=True
@@ -96,18 +99,20 @@ for f in fr:
         g=f-S3; G=END-S3; H.settle=np.exp(-((g-G*.62)/14)**2)*.9 if g<G*.62 else .9*np.exp(-(g-G*.62)/13)
         set_cloth(H,-8,8,(-13 if P else -6.5),(16 if P else 6.5),1100,(1500 if P else 900))
         key.location=mix((-4.2,2.0,2.6),(-5.5,3.2,3.6),ss(0,G,g)); aim(key,(0,.5,0)); key.data.energy=420+140*ss(0,G,g); rim.data.energy=200
-        work=G*.46; k=start+(g/work)*(n-start)*.999; done=g>=work
+        work=G*(.34 if P else .46); k=start+(g/work)*(n-start)*.999; done=g>=work
         motif(e,d,only=[0,1,2,3,4,5]); 
         e.lift=.014*FRONT; i,tipp=needle_s3(min(k,n-1e-3)); e.threads(segs[:i if not done else n],TR*.95,.02,'gold'); e.lift=0
         bd=ss(work*.9,work*1.35,g)
         if bd>0.02: e.lift=.014*FRONT; o=d['outs'][FRONT]; q=o[:max(3,int(len(o)*bd))]; e.beads(q,.041,.0185,'pearl'); c=o.mean(0); e.beads((c+(o-c)*.8)[:max(3,int(len(o)*bd))],.034,.0125,'gbead'); e.lift=0
-        e.threads(d['word'],TR,.03); e.threads(d['by'],TR*.62,.014)
+        # Upright, the name is wider than the frame until the camera is nearly home: already on the silk, it was read
+        # with both ends cut off for a second and a half. So there it is sewn in, and starts only once all of it fits.
+        e.threads(sewn(d['word'],np.clip((g-43)/15,0,1) if P else 1),TR,.03); e.threads(sewn(d['by'],np.clip((g-55)/8,0,1) if P else 1),TR*.62,.014)
         if g<work+8:
             ax=np.array([.28,.22,1.0]); ax/=np.linalg.norm(ax); lift=max(0,g-work)*.5; tipp=tipp+ax*lift
             orient(needle,tipp,-ax*np.array([-1,-1,1]) if False else -ax); needle.hide_render=needle.children[0].hide_render=False
             orient(needle,tipp,ax); a=segs[min(i,n-1)][:2]; live_thread(curve([*a,float(H(*a))+.06],tipp+ax*EYE,(.16,-.1,-.30)))
-        z=ss(G*.10,G*.80,g); z=z**1.25      # settled by 7.6 s; the whole name is in frame, even cropped to a 360x800 phone, from 7.2 s when the line shows
+        z=ss(2,60,g) if P else ss(G*.10,G*.80,g)**1.25      # upright settles by 7 s, wide by 7.6 s; the line shows at 7.2 s
         if not P: loc=mix((cx-.55,cy-1.5,2.05),(0,-7.05,19.4),z); tg=mix((cx,cy+.62,.12),(0,.40,0),z); ln=72+(62-72)*z
-        else:     loc=mix((cx-.40,cy-1.6,2.5),(0,-5.65,24.0),z); tg=mix((cx,cy+.60,.12),(0,.34,0),z); ln=62+(58-62)*z
+        else:     loc=mix((cx-.40,cy-2.1,3.8),(0,-6.4,27.2),z); tg=mix((cx,cy+.60,.12),(0,.34,0),z); ln=62+(58-62)*z
         place(cam,loc,tg,ln,2.4+3*z,mix((cx,cy+.75,.16),(0,.35,0),z))
     render(f'{out}/{f:04d}.png'); print('FRAME',f,flush=True)
