@@ -3,7 +3,11 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { productSchema, productScalars } from "@/lib/product-schema";
+import { announceStock } from "@/lib/stock";
 import { refreshStorefront } from "@/lib/storefront-revalidate";
+
+/** Shown to staff as it is written. */
+class EditConflict extends Error {}
 
 function isAdmin(role: string | undefined) {
   return role === "ADMIN" || role === "STAFF";
@@ -59,32 +63,56 @@ export async function PUT(
         data: { ...productScalars(data), slug: data.slug },
       });
 
+      // Every size of this piece, held in the order checkout takes them, so an
+      // edit and a sale run one after the other instead of deadlocking. NO KEY,
+      // so a checkout adding order lines that point at these rows need not wait.
+      const rows = await tx.$queryRaw<{ id: string; stock: number }[]>`
+        SELECT "id", "stock" FROM "SKU" WHERE "productId" = ${id} ORDER BY "id" FOR NO KEY UPDATE`;
+      const stockNow = new Map(rows.map((r) => [r.id, r.stock]));
+
       // Upsert SKUs: update existing, create new ones
       for (const [i, sku] of data.skus.entries()) {
         const fields = {
           size: sku.size,
           color: sku.color ?? null,
           price: sku.price,
-          stock: sku.stock,
           skuCode: sku.skuCode,
           isActive: sku.isActive,
           lowStockAt: sku.lowStockAt,
           sortOrder: sku.sortOrder || i,
         };
-        if (sku.id) {
-          await tx.sKU.update({ where: { id: sku.id }, data: fields });
-        } else {
-          await tx.sKU.create({ data: { productId: id, ...fields } });
+        if (!sku.id) {
+          await tx.sKU.create({ data: { productId: id, stock: sku.stock, ...fields } });
+          continue;
         }
+
+        const current = stockNow.get(sku.id);
+        if (current === undefined) {
+          throw new EditConflict(`${sku.size} no longer exists. Reload the page and try again.`);
+        }
+        // The form holds the stock from when it was opened. Unless staff changed
+        // it, leave the live number alone; if they did but pieces have sold
+        // since, ask again rather than putting sold units back on sale.
+        const stockEdited = sku.stock !== sku.stockWas;
+        if (stockEdited && sku.stockWas !== current) {
+          throw new EditConflict(
+            `${sku.size} now has ${current} in stock, not ${sku.stockWas ?? "what this form shows"}. Reload the page and try again.`
+          );
+        }
+        await tx.sKU.update({
+          where: { id: sku.id },
+          data: stockEdited ? { ...fields, stock: sku.stock } : fields,
+        });
       }
 
       // Variants the admin removed from the form. A SKU that appears on a past
       // order can't be deleted without breaking that order's history, so it is
       // retired instead: zero stock and inactive, which the storefront already
-      // treats as unbuyable.
+      // treats as unbuyable. Only rows from before this save count: the sizes just
+      // created above have no id in the form and would look removed.
       const keptIds = data.skus.map((s) => s.id).filter(Boolean) as string[];
       const removed = await tx.sKU.findMany({
-        where: { productId: id, id: { notIn: keptIds } },
+        where: { id: { in: rows.map((r) => r.id), notIn: keptIds } },
         select: { id: true, _count: { select: { orderItems: true } } },
       });
       for (const sku of removed) {
@@ -129,15 +157,26 @@ export async function PUT(
       }
     });
 
-    await refreshStorefront();
+    // A size can come back through more stock, its switch, or the piece itself
+    // being shown again. Only the ones really available send an email.
+    await announceStock(undefined, data.skus.flatMap((s) => s.id ?? []));
     return NextResponse.json({ success: true });
   } catch (err) {
+    if (err instanceof EditConflict) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
+    if ((err as { code?: string })?.code === "P2025") {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
     if (err instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid data", issues: err.issues }, { status: 400 });
+      return NextResponse.json(
+        { error: err.issues[0]?.message ?? "Invalid data", issues: err.issues },
+        { status: 400 }
+      );
     }
     if ((err as { code?: string })?.code === "P2002") {
       return NextResponse.json(
-        { error: "That SKU code is already used by another variant." },
+        { error: "That SKU code or page address is already used by another product." },
         { status: 409 }
       );
     }
@@ -165,7 +204,11 @@ export async function DELETE(
     });
     await refreshStorefront();
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    if ((err as { code?: string })?.code === "P2025") {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    console.error("Delete product error:", err);
     return NextResponse.json({ error: "Failed to delete product" }, { status: 500 });
   }
 }

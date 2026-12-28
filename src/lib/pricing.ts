@@ -2,7 +2,7 @@
  * Money maths for the whole shop — cart drawer, checkout, order creation and
  * invoices all go through here so a total can never disagree with itself.
  *
- * Everything in this file is pure and dependency-free, which is what lets the
+ * Everything in this file is pure, which is what lets the
  * client render a live preview while the server recomputes the authoritative
  * number from the database at order time.
  *
@@ -11,6 +11,8 @@
  * keeps `subtotal - discount + tax + shipping === total` exactly true, which
  * matters because Razorpay is charged in integer paise.
  */
+
+import { COD } from "@/lib/account";
 
 export interface StoreConfig {
   gstEnabled: boolean;
@@ -25,6 +27,9 @@ export interface StoreConfig {
   shippingFlat: number;
   freeShippingThreshold: number;
   codFee: number;
+  codEnabled: boolean;
+  /** Largest order payable in cash, in rupees. 0 = no limit. */
+  codMaxOrder: number;
 }
 
 /**
@@ -40,6 +45,8 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   shippingFlat: 299,
   freeShippingThreshold: 5000,
   codFee: 0,
+  codEnabled: true,
+  codMaxOrder: 0,
 };
 
 /** One cart line, with the tax attributes copied off its product. */
@@ -160,8 +167,6 @@ export interface QuoteInput {
   config?: StoreConfig;
   coupon?: AppliedCoupon | null;
   paymentMethod?: "razorpay" | "cod";
-  /** Skip shipping entirely (e.g. a store-pickup order). */
-  skipShipping?: boolean;
 }
 
 /**
@@ -177,7 +182,6 @@ export function computeQuote({
   config = DEFAULT_STORE_CONFIG,
   coupon = null,
   paymentMethod = "razorpay",
-  skipShipping = false,
 }: QuoteInput): Quote {
   const discountShares = allocateDiscount(lines, coupon?.discount ?? 0);
 
@@ -232,7 +236,7 @@ export function computeQuote({
   const netSubtotal = round2(subtotal - discount);
   const qualifiesFree = netSubtotal >= config.freeShippingThreshold;
   const shipping =
-    skipShipping || qualifiesFree || coupon?.freeShipping
+    qualifiesFree || coupon?.freeShipping
       ? 0
       : round2(config.shippingFlat);
 
@@ -260,4 +264,88 @@ export function computeQuote({
       ? 0
       : round2(config.freeShippingThreshold - netSubtotal),
   };
+}
+
+/** Money columns arrive as Prisma `Decimal`; `Number()` reads both. */
+type Money = unknown;
+
+interface OrderMoney {
+  subtotal: Money;
+  discountTotal: Money;
+  shippingTotal: Money;
+  codFee: Money;
+  taxTotal: Money;
+  totalAmount: Money;
+  paymentMethod: string | null;
+}
+
+/**
+ * What the total holds beyond the pieces, delivery and cash fee: tax charged on
+ * top of the listed prices. Zero when prices already include it.
+ */
+function addedOnTop(order: OrderMoney): { amount: number; isTax: boolean } {
+  const amount = round2(
+    Number(order.totalAmount) -
+      Number(order.shippingTotal) -
+      Number(order.codFee) -
+      (Number(order.subtotal) - Number(order.discountTotal))
+  );
+  // The cash fee was not stored at first, so on those cash orders it is what is
+  // left over. It must not be refunded as if it were tax on the pieces.
+  const isTax =
+    order.paymentMethod !== COD ||
+    Number(order.codFee) > 0 ||
+    Math.abs(amount - Number(order.taxTotal)) < 0.01;
+  return { amount, isTax };
+}
+
+/**
+ * A placed order's bill, line by line, for the order pages and the invoice. The
+ * amounts add up to the total, except a tax row marked `included`.
+ */
+export function billRows(
+  order: OrderMoney & { couponCode: string | null }
+): { label: string; amount: number; included?: boolean }[] {
+  // Orders from before the breakdown was stored only know their total.
+  if (Number(order.subtotal) === 0) return [];
+
+  const discount = Number(order.discountTotal);
+  const codFee = Number(order.codFee);
+  const tax = Number(order.taxTotal);
+  const { amount: added, isTax } = addedOnTop(order);
+
+  return [
+    { label: "Subtotal", amount: Number(order.subtotal) },
+    ...(discount > 0
+      ? [{ label: order.couponCode ? `Discount (${order.couponCode})` : "Discount", amount: -discount }]
+      : []),
+    { label: "Shipping", amount: Number(order.shippingTotal) },
+    ...(codFee > 0 ? [{ label: "Cash on delivery fee", amount: codFee }] : []),
+    ...(added >= 0.01 ? [{ label: isTax ? "GST" : "Other charges", amount: added }] : []),
+    ...(tax > 0 && added < 0.01 ? [{ label: "Includes GST", amount: tax, included: true }] : []),
+  ];
+}
+
+/**
+ * What the customer actually paid for `units` of one order line: list price,
+ * minus the line's share of any coupon, plus tax where it was charged on top.
+ * Refunds are built from this, never from the list price.
+ *
+ * ponytail: an order mixing GST-inclusive and GST-exclusive pieces splits the
+ * added tax by each line's tax amount. The order total stays exact; store a
+ * per-line total on OrderItem if a mixed catalogue ever needs exact lines.
+ */
+export function paidForUnits(
+  order: OrderMoney,
+  line: { priceSnap: Money; quantity: number; discount: Money; taxAmount: Money },
+  units: number
+): number {
+  const tax = Number(order.taxTotal);
+  const { amount: added, isTax } = addedOnTop(order);
+  const taxShare = tax > 0 && isTax ? Math.min(1, Math.max(0, added / tax)) : 0;
+  const paid =
+    Number(line.priceSnap) * line.quantity -
+    Number(line.discount) +
+    Number(line.taxAmount) * taxShare;
+  return round2((paid * units) / line.quantity);
 }

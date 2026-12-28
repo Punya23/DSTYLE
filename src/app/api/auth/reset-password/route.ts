@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
       where: { id: row.userId },
       data: {
         passwordHash,
+        passwordChangedAt: new Date(),
         // Redeeming a link sent to this address proves ownership of it.
         ...(row.user.emailVerified ? {} : { emailVerified: new Date() }),
       },

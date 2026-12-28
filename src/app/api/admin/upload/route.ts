@@ -120,9 +120,10 @@ export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "upload", session.user.id);
   if (limited) return limited;
 
-  const formData = await req.formData();
-  const file = formData.get("file") as File | null;
-  if (!file) {
+  // Throws on anything that isn't a multipart form.
+  const formData = await req.formData().catch(() => null);
+  const file = formData?.get("file");
+  if (!formData || !(file instanceof File)) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 

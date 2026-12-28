@@ -34,6 +34,8 @@ export interface AdminCoupon {
   usageCount: number;
   isActive: boolean;
   firstOrderOnly: boolean;
+  collectionIds: string[];
+  productIds: string[];
 }
 
 const TYPE_LABELS: Record<AdminCoupon["type"], string> = {
@@ -62,6 +64,7 @@ const BLANK: CouponFormInput = {
   perUserLimit: "1",
   isActive: true,
   firstOrderOnly: false,
+  collectionIds: [],
 };
 
 /** `datetime-local` needs `YYYY-MM-DDTHH:mm` in local time. */
@@ -90,10 +93,17 @@ function toForm(coupon: AdminCoupon): CouponFormInput {
     perUserLimit: coupon.perUserLimit != null ? String(coupon.perUserLimit) : "",
     isActive: coupon.isActive,
     firstOrderOnly: coupon.firstOrderOnly,
+    collectionIds: coupon.collectionIds,
   };
 }
 
-export function CouponManager({ initial }: { initial: AdminCoupon[] }) {
+export function CouponManager({
+  initial,
+  collections,
+}: {
+  initial: AdminCoupon[];
+  collections: { id: string; name: string }[];
+}) {
   const router = useRouter();
   const [coupons, setCoupons] = useState(initial);
   const [editing, setEditing] = useState<AdminCoupon | null>(null);
@@ -246,9 +256,22 @@ export function CouponManager({ initial }: { initial: AdminCoupon[] }) {
                       {coupon.minOrder != null && <p>Min {formatPrice(coupon.minOrder)}</p>}
                       {coupon.perUserLimit != null && <p>{coupon.perUserLimit}× per customer</p>}
                       {coupon.firstOrderOnly && <p>First order only</p>}
+                      {coupon.collectionIds.length > 0 && (
+                        <p>
+                          Only{" "}
+                          {collections
+                            .filter((c) => coupon.collectionIds.includes(c.id))
+                            .map((c) => c.name)
+                            .join(", ") || "deleted collections"}
+                        </p>
+                      )}
+                      {coupon.productIds.length > 0 && (
+                        <p>Only {coupon.productIds.length} chosen product(s)</p>
+                      )}
                       {coupon.minOrder == null &&
                         coupon.perUserLimit == null &&
-                        !coupon.firstOrderOnly && <p>—</p>}
+                        !coupon.firstOrderOnly &&
+                        coupon.collectionIds.length + coupon.productIds.length === 0 && <p>—</p>}
                     </td>
                     <td className="px-4 py-3 text-[11px] font-sans text-[#888888]">
                       {coupon.expiresAt ? (
@@ -447,6 +470,28 @@ export function CouponManager({ initial }: { initial: AdminCoupon[] }) {
               {...register("expiresAt")}
             />
           </div>
+
+          {collections.length > 0 && (
+            <fieldset>
+              <legend className="mb-2 text-[10px] font-sans font-medium tracking-[0.2em] uppercase text-brand-ink">
+                Collections (none ticked = whole store)
+              </legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {/* Checkboxes sharing a name register as an array of their values. */}
+                {collections.map((c) => (
+                  <label key={c.id} className="flex items-center gap-2 text-[12px] font-sans text-black">
+                    <input
+                      type="checkbox"
+                      value={c.id}
+                      className="accent-black"
+                      {...register("collectionIds")}
+                    />
+                    {c.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <div className="flex flex-wrap gap-8 pt-1">
             <Controller

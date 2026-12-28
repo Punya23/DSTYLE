@@ -7,7 +7,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 const schema = z.object({ phone: z.string().regex(/^\+?[1-9]\d{9,14}$/) });
 
 function generateOtp(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
 }
 
 export async function POST(req: NextRequest) {
@@ -27,11 +27,9 @@ export async function POST(req: NextRequest) {
     const { phone } = schema.parse(body);
 
     // Rate limit: max 3 OTP requests per 15 minutes
+    const windowStart = new Date(Date.now() - 15 * 60 * 1000);
     const recentAttempts = await prisma.otpToken.count({
-      where: {
-        phone,
-        createdAt: { gte: new Date(Date.now() - 15 * 60 * 1000) },
-      },
+      where: { phone, createdAt: { gte: windowStart } },
     });
 
     if (recentAttempts >= 3) {
@@ -45,7 +43,10 @@ export async function POST(req: NextRequest) {
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    await prisma.otpToken.deleteMany({ where: { phone } });
+    // Earlier codes stop working but their rows stay for the window, because
+    // they are what the limit above counts.
+    await prisma.otpToken.deleteMany({ where: { phone, createdAt: { lt: windowStart } } });
+    await prisma.otpToken.updateMany({ where: { phone }, data: { expiresAt: new Date() } });
     await prisma.otpToken.create({ data: { phone, otpHash, expiresAt } });
 
     // Send via Twilio (only in production)

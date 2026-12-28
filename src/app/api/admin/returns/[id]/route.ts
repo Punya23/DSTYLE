@@ -1,21 +1,39 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { RETURN_STATUS_LABELS, RETURN_TRANSITIONS, formatDate } from "@/lib/account";
 import { auth } from "@/lib/auth";
+import { refundSentence, sendReturnEmail } from "@/lib/order-emails";
+import { OrderError, lockOrder } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/generated/prisma/client";
+import { openRefund, payRefund, refundableBalance, returnRefund, type OpenedRefund } from "@/lib/refunds";
+import { announceStock, returnStock } from "@/lib/stock";
+import { formatPrice } from "@/lib/utils";
 
-const schema = z.object({
-  status: z.enum([
-    "REQUESTED",
-    "APPROVED",
-    "REJECTED",
-    "PICKED_UP",
-    "RECEIVED",
-    "REFUNDED",
-    "CANCELLED",
-  ]),
-  refundAmount: z.number().nonnegative().optional(),
-});
+const schema = z
+  .object({
+    status: z.enum(["APPROVED", "REJECTED", "PICKED_UP", "RECEIVED", "REFUNDED"]).optional(),
+    /** Courier collection. Can be set or moved at any point before it happens. */
+    pickupAt: z.coerce.date().nullable().optional(),
+    carrier: z.string().trim().max(60).optional(),
+    trackingNumber: z.string().trim().max(60).optional(),
+    /** Shown to the customer. Required when saying no. */
+    staffNote: z.string().trim().max(300).optional(),
+    refundAmount: z.number().positive().optional(),
+    /** False for a damaged piece that must not go back on sale. */
+    restock: z.boolean().default(true),
+  })
+  .refine((b) => b.status !== "REJECTED" || Boolean(b.staffNote), {
+    message: "Tell the customer why the return is declined.",
+  })
+  .refine(
+    (b) =>
+      b.status ||
+      b.pickupAt !== undefined ||
+      b.carrier !== undefined ||
+      b.trackingNumber !== undefined ||
+      b.staffNote,
+    { message: "Nothing to update" }
+  );
 
 /** Staff-side progression of a return request. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -29,98 +47,128 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const body = schema.parse(await req.json());
 
-    const data: Prisma.ReturnRequestUpdateInput = { status: body.status };
-    if (body.refundAmount !== undefined) data.refundAmount = body.refundAmount;
+    const found = await prisma.returnRequest.findUnique({ where: { id }, select: { orderId: true } });
+    if (!found) return NextResponse.json({ error: "Return not found" }, { status: 404 });
 
-    // REFUNDED / REJECTED / CANCELLED are end states — stamp when we got there.
-    if (["REFUNDED", "REJECTED", "CANCELLED"].includes(body.status)) {
-      data.resolvedAt = new Date();
-    }
-
-    const request = await prisma.$transaction(async (tx) => {
-      // Guarded transition: only a return that is NOT already REFUNDED can move
-      // into REFUNDED, so a double-click (or a retried request) can never
-      // restock the same units twice.
-      const transitioned = await tx.returnRequest.updateMany({
-        where: body.status === "REFUNDED" ? { id, status: { not: "REFUNDED" } } : { id },
-        data,
-      });
-
-      const updated = await tx.returnRequest.findUniqueOrThrow({
+    const { request, order, refund, restocked, moved } = await prisma.$transaction(async (tx) => {
+      // The order's lock covers its returns and refunds too, so two staff
+      // pressing Refund together, or a customer cancelling, run in turn.
+      const order = (await lockOrder(tx, { id: found.orderId }))!;
+      const before = await tx.returnRequest.findUniqueOrThrow({
         where: { id },
         include: { items: { include: { orderItem: true } } },
       });
 
-      if (body.status !== "REFUNDED" || transitioned.count !== 1) return updated;
-
-      // Returned goods come back into sellable stock. The admin orders route
-      // only restocks on its own status transitions, and it can never fire for
-      // an order that has already reached a refunded end state — so this is the
-      // only place returned inventory gets credited back.
-      for (const item of updated.items) {
-        await tx.sKU.update({
-          where: { id: item.orderItem.skuId },
-          data: { stock: { increment: item.quantity } },
-        });
+      const next = body.status;
+      if (next && !RETURN_TRANSITIONS[before.status].includes(next)) {
+        throw new OrderError(
+          next === "REFUNDED"
+            ? "Mark the pieces as received before refunding them."
+            : `A return that is ${RETURN_STATUS_LABELS[before.status].toLowerCase()} can't be marked ${RETURN_STATUS_LABELS[next].toLowerCase()}.`
+        );
       }
 
-      // Returns are per-line, so a refund only ends the ORDER when every unit
-      // on it has been returned across all refunded returns. A partial refund
-      // leaves the order status alone and just records the event — otherwise
-      // one returned item would wipe the whole order out of revenue reporting.
-      const order = await tx.order.findUniqueOrThrow({
-        where: { id: updated.orderId },
-        select: { status: true },
-      });
-      const orderItems = await tx.orderItem.findMany({
-        where: { orderId: updated.orderId },
-        select: { id: true, quantity: true },
-      });
-      const returnedByItem = new Map<string, number>();
-      const refundedReturns = await tx.returnRequest.findMany({
-        where: { orderId: updated.orderId, status: "REFUNDED" },
-        include: { items: true },
-      });
-      for (const ret of refundedReturns) {
-        for (const item of ret.items) {
-          returnedByItem.set(
-            item.orderItemId,
-            (returnedByItem.get(item.orderItemId) ?? 0) + item.quantity
+      let refund: OpenedRefund | null = null;
+      const restocked: string[] = [];
+
+      if (next === "REFUNDED") {
+        const { suggested, max } = returnRefund(order, before.items, before.reason);
+        const amount = body.refundAmount ?? suggested;
+        const cap = Math.min(max, await refundableBalance(tx, order));
+        if (amount > cap) {
+          throw new OrderError(
+            `The most this return can be refunded is ${formatPrice(cap)}, which is what was paid for it.`,
+            400
           );
         }
-      }
-      const fullyReturned = orderItems.every(
-        (oi) => (returnedByItem.get(oi.id) ?? 0) >= oi.quantity
-      );
+        refund = await openRefund(tx, order, {
+          amount,
+          reason: `Return: ${before.reason}`,
+          returnRequestId: id,
+        });
 
-      if (fullyReturned) {
-        await tx.order.update({
-          where: { id: updated.orderId },
-          data: { status: "REFUNDED" },
+        if (body.restock) {
+          await returnStock(
+            tx,
+            before.items.map((i) => ({ skuId: i.orderItem.skuId, quantity: i.quantity }))
+          );
+          restocked.push(...before.items.map((i) => i.orderItem.skuId));
+        }
+
+        // A refund only ends the ORDER when nothing the customer received is
+        // left with them. Otherwise one returned piece would wipe the whole
+        // order out of revenue reporting.
+        const returned = await tx.returnItem.groupBy({
+          by: ["orderItemId"],
+          where: {
+            returnRequest: { orderId: order.id, OR: [{ status: "REFUNDED" }, { id }] },
+          },
+          _sum: { quantity: true },
+        });
+        const units = new Map(returned.map((r) => [r.orderItemId, r._sum.quantity ?? 0]));
+        const all = order.items.every((i) => (units.get(i.id) ?? 0) + i.cancelledQty >= i.quantity);
+        if (all) await tx.order.update({ where: { id: order.id }, data: { status: "REFUNDED" } });
+        await tx.orderEvent.create({
+          data: {
+            orderId: order.id,
+            status: all ? "REFUNDED" : order.status,
+            message: `Return accepted. Refund of ${formatPrice(refund?.amount ?? 0)}.`,
+          },
         });
       }
-      await tx.orderEvent.create({
+
+      const request = await tx.returnRequest.update({
+        where: { id },
         data: {
-          orderId: updated.orderId,
-          // A partial refund doesn't move the order, so the timeline row keeps
-          // the order's current status and carries the note instead.
-          status: fullyReturned ? "REFUNDED" : order.status,
-          message: fullyReturned
-            ? "Return received and refunded."
-            : "Partial return received and refunded. Remaining items unaffected.",
+          status: next,
+          pickupAt: body.pickupAt,
+          carrier: body.carrier === undefined ? undefined : body.carrier || null,
+          trackingNumber: body.trackingNumber === undefined ? undefined : body.trackingNumber || null,
+          staffNote: body.staffNote || undefined,
+          refundAmount: refund?.amount,
+          resolvedAt: next === "REFUNDED" || next === "REJECTED" ? new Date() : undefined,
         },
       });
 
-      return updated;
+      const pickupMoved = request.pickupAt?.getTime() !== before.pickupAt?.getTime();
+      return { request, order, refund, restocked, moved: Boolean(next) || pickupMoved };
+    });
+
+    if (restocked.length > 0) {
+      await announceStock(order.items.map((i) => i.sku.product.slug), restocked);
+    }
+    if (refund) after(() => payRefund(refund.id));
+    after(async () => {
+      if (!moved) return;
+
+      const pickup =
+        request.pickupAt &&
+        `${request.carrier || "Our courier"} will collect it on ${formatDate(request.pickupAt)}. Please keep it packed with its tags on.`;
+      const heading: Record<typeof request.status, string> = {
+        REQUESTED: "Your pickup is booked.",
+        APPROVED: "Your return is approved.",
+        PICKED_UP: "Your return has been collected.",
+        RECEIVED: "Your return has reached us.",
+        REFUNDED: "Your return is complete.",
+        REJECTED: "We couldn't accept your return.",
+        CANCELLED: "Your return was cancelled.",
+      };
+      await sendReturnEmail(order, heading[request.status], [
+        request.status === "APPROVED" && (pickup || "We will write again with a pickup date."),
+        request.status === "RECEIVED" && "We are checking the pieces and will refund you next.",
+        refund && refundSentence(refund.amount, refund.method),
+        body.staffNote,
+      ]);
     });
 
     return NextResponse.json({ request });
   } catch (err) {
-    if (err instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: err.issues[0]?.message ?? "Invalid request" },
-        { status: 400 }
-      );
+    if (err instanceof OrderError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+      const message = err instanceof z.ZodError ? err.issues[0]?.message : null;
+      return NextResponse.json({ error: message ?? "Invalid request" }, { status: 400 });
     }
     console.error("Update return error:", err);
     return NextResponse.json({ error: "Failed to update return" }, { status: 500 });

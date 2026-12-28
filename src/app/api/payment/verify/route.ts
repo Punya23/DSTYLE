@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { verifyPaymentSignature } from "@/lib/razorpay";
-import { confirmPaidOrder } from "@/lib/orders";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { applyPayment } from "@/lib/orders";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
@@ -46,32 +45,15 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { order, firstConfirm } = await confirmPaidOrder(
-      data.razorpay_order_id,
-      data.razorpay_payment_id
-    );
+    const result = await applyPayment(data.razorpay_order_id, data.razorpay_payment_id);
+    if (!result) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
-    if (!order) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    const { orderId, notice } = result;
+    // Paid, but the order could not go ahead. The money is already going back.
+    if (!result.ok) {
+      return NextResponse.json({ error: notice, refunded: true, orderId }, { status: 409 });
     }
-
-    // Send the confirmation email once, best-effort (never blocks success).
-    if (firstConfirm && order.user?.email) {
-      await sendOrderConfirmationEmail({
-        to: order.user.email,
-        customerName: order.address?.name || order.user.name || "",
-        orderId: order.id,
-        total: Number(order.totalAmount),
-        items: order.items.map((i) => ({
-          name: i.sku.product.name,
-          size: i.sku.size,
-          quantity: i.quantity,
-          price: Number(i.priceSnap),
-        })),
-      });
-    }
-
-    return NextResponse.json({ success: true, orderId: order.id });
+    return NextResponse.json({ success: true, orderId, notice });
   } catch (err) {
     console.error("Verify payment error:", err);
     return NextResponse.json({ error: "Could not confirm order" }, { status: 500 });

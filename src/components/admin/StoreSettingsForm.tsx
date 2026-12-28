@@ -182,6 +182,38 @@ export function StoreSettingsForm({ initial }: { initial: StoreConfig }) {
         </div>
       </section>
 
+      <section>
+        <h2 className="text-[10px] font-sans font-medium tracking-luxe uppercase text-brand-gold mb-4">
+          Cash on delivery
+        </h2>
+        <div className="bg-white border border-[#e0e0e0] p-6 space-y-5">
+          <Controller
+            control={control}
+            name="codEnabled"
+            render={({ field }) => (
+              <Toggle
+                checked={field.value}
+                onChange={field.onChange}
+                label="Accept cash on delivery"
+                hint="Turn off to take online payment only."
+              />
+            )}
+          />
+          <Input
+            id="cod-max-order"
+            label="Largest cash order (₹)"
+            type="number"
+            min="0"
+            step="500"
+            error={errors.codMaxOrder?.message}
+            {...numeric("codMaxOrder")}
+          />
+          <p className="text-[11px] font-sans text-[#888888]">
+            Orders above this must be paid online. 0 means no limit.
+          </p>
+        </div>
+      </section>
+
       {error && (
         <p className="text-[12px] font-sans text-brand-wine bg-brand-wine/5 border border-brand-wine/20 px-4 py-3">
           {error}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Script from "next/script";
@@ -9,7 +9,8 @@ import { CreditCard, Truck, Plus } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { useCartQuote } from "@/hooks/use-cart-quote";
 import { CouponField, PriceBreakdown } from "@/components/store/PriceBreakdown";
-import { formatPrice, cn } from "@/lib/utils";
+import { formatPrice, cn, variantLabel } from "@/lib/utils";
+import { orderRef } from "@/lib/account";
 import { formatAddress, type SavedAddress } from "@/lib/address";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,9 @@ interface Address {
 
 type PayMethod = "razorpay" | "cod";
 
+/** How a finished checkout ended. `refunded`: paid, but it could not go ahead. */
+type Outcome = { orderId: string; refunded: boolean; notice: string | null };
+
 const REQUIRED: (keyof Address)[] = ["name", "line1", "city", "state", "pincode", "phone"];
 
 export default function CheckoutPage() {
@@ -59,11 +63,23 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  // The last order request and its key. Sending the same thing again (a double
+  // click, a retry after a dropped connection) reuses the key, so the server
+  // returns the first order instead of making a second.
+  const attempt = useRef<{ request: string; key: string } | null>(null);
 
   // The bill is priced server-side, so GST, shipping and the coupon shown here
   // are the exact figures the order will be created with.
-  const { quote, loading: quoteLoading, couponError } = useCartQuote(method);
+  const {
+    quote,
+    loading: quoteLoading,
+    couponError,
+    codBlocked,
+    problems,
+    settled,
+    refresh,
+  } = useCartQuote(method);
 
   // Pull the address book once the shopper is known to be signed in, and
   // pre-select their default so returning customers can pay in one click.
@@ -102,24 +118,34 @@ export default function CheckoutPage() {
         return;
       }
     }
+    if (method === "cod" && codBlocked) {
+      setError(codBlocked);
+      return;
+    }
     if (method === "razorpay" && (!scriptReady || typeof window.Razorpay === "undefined")) {
       setError("Payment is still loading — please try again in a moment.");
       return;
     }
 
     setLoading(true);
+    const body = {
+      items: items.map((i) => ({ skuId: i.skuId, quantity: i.quantity })),
+      ...(selectedAddress ? { addressId: selectedAddress.id } : { address, saveAddress }),
+      paymentMethod: method,
+      couponCode,
+      // Only the server's own figure. The first-paint estimate can be off.
+      expectedTotal: settled ? quote.total : undefined,
+    };
+    const request = JSON.stringify(body);
+    if (attempt.current?.request !== request) {
+      attempt.current = { request, key: crypto.randomUUID() };
+    }
+
     try {
       const res = await fetch("/api/payment/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((i) => ({ skuId: i.skuId, quantity: i.quantity })),
-          ...(selectedAddress
-            ? { addressId: selectedAddress.id }
-            : { address, saveAddress }),
-          paymentMethod: method,
-          couponCode,
-        }),
+        body: JSON.stringify({ ...body, idempotencyKey: attempt.current.key }),
       });
       const data = await res.json();
 
@@ -130,14 +156,17 @@ export default function CheckoutPage() {
       }
       if (!res.ok) {
         setError(data.error ?? "Could not place your order. Please try again.");
+        if (data.retry) attempt.current = null;
+        // Stock, price or coupon moved: show the bag as it is now.
+        if (res.status === 409) refresh();
         setLoading(false);
         return;
       }
 
-      // Cash on Delivery — order already confirmed server-side
-      if (data.cod) {
+      // Confirmed already: cash on delivery, or a retry of an order that went through.
+      if (data.cod || data.paid) {
         clearCart();
-        setOrderPlaced(true);
+        setOutcome({ orderId: data.orderId, refunded: false, notice: null });
         setLoading(false);
         return;
       }
@@ -170,12 +199,15 @@ export default function CheckoutPage() {
             const vdata = await verify.json();
             if (verify.ok && vdata.success) {
               clearCart();
-              setOrderPlaced(true);
+              setOutcome({ orderId: vdata.orderId, refunded: false, notice: vdata.notice ?? null });
+            } else if (vdata.refunded) {
+              // The bag stays: whatever is still in stock can be ordered again.
+              setOutcome({ orderId: vdata.orderId, refunded: true, notice: vdata.error });
             } else {
-              setError("We couldn't verify your payment. If money was deducted, your order will be confirmed shortly.");
+              setError(UNCONFIRMED);
             }
           } catch {
-            setError("Payment verification failed. Please contact support with your payment ID.");
+            setError(UNCONFIRMED);
           } finally {
             setLoading(false);
           }
@@ -183,7 +215,9 @@ export default function CheckoutPage() {
       });
 
       rzp.on("payment.failed", () => {
-        setError("Payment failed or was cancelled. You have not been charged.");
+        setError(
+          "That payment did not go through. You can try again. If your bank shows a charge, it is returned automatically."
+        );
         setLoading(false);
       });
 
@@ -195,21 +229,32 @@ export default function CheckoutPage() {
     }
   };
 
-  if (orderPlaced) {
+  if (outcome) {
     return (
       <div className="pt-[72px] min-h-screen flex items-center justify-center px-6 bg-brand-ivory">
         <div className="text-center max-w-md">
           <div className="mx-auto mb-8 grid place-items-center h-16 w-16 rounded-full border border-brand-gold text-brand-gold text-2xl">
-            ✓
+            {outcome.refunded ? "!" : "✓"}
           </div>
-          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-3">Order Confirmed</p>
-          <h1 className="font-display italic text-4xl md:text-5xl text-black mb-5">Thank you.</h1>
-          <p className="font-sans text-[14px] text-[#666] leading-relaxed mb-9">
-            Your order is confirmed and a confirmation email is on its way. Our atelier will begin
-            preparing your pieces with care.
+          <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-3">
+            {outcome.refunded ? "Order not completed" : "Order confirmed"} · {orderRef(outcome.orderId)}
           </p>
-          <Link href="/account/orders">
-            <Button size="lg">View My Orders</Button>
+          <h1 className="font-display italic text-4xl md:text-5xl text-black mb-5">
+            {outcome.refunded ? "We're sorry." : "Thank you."}
+          </h1>
+          {outcome.notice && (
+            <p className="mb-5 border border-brand-gold/40 bg-brand-gold/5 px-4 py-3 font-sans text-[14px] text-black leading-relaxed">
+              {outcome.notice}
+            </p>
+          )}
+          {!outcome.refunded && (
+            <p className="font-sans text-[14px] text-[#666] leading-relaxed mb-9">
+              A confirmation email is on its way. Our atelier will begin preparing your pieces with
+              care.
+            </p>
+          )}
+          <Link href={`/account/orders/${outcome.orderId}`}>
+            <Button size="lg">View My Order</Button>
           </Link>
         </div>
       </div>
@@ -354,7 +399,8 @@ export default function CheckoutPage() {
                 onClick={() => { setMethod("cod"); setError(null); }}
                 icon={<Truck size={18} strokeWidth={1.5} />}
                 title="Cash on Delivery"
-                subtitle="Pay when your order arrives"
+                subtitle={codBlocked ?? "Pay when your order arrives"}
+                disabled={codBlocked !== null}
               />
             </div>
           </div>
@@ -372,8 +418,9 @@ export default function CheckoutPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[12px] font-sans text-black leading-snug font-medium line-clamp-1">{item.productName}</p>
-                      <p className="text-[11px] font-sans text-[#888888] mt-0.5">{item.size} · Qty {item.quantity}</p>
+                      <p className="text-[11px] font-sans text-[#888888] mt-0.5">{variantLabel(item)} · Qty {item.quantity}</p>
                       <p className="text-[12px] font-sans text-black mt-1">{formatPrice(item.price * item.quantity)}</p>
+                      <StockProblemNote problem={problems.find((p) => p.skuId === item.skuId)} />
                     </div>
                   </div>
                 ))}
@@ -385,7 +432,7 @@ export default function CheckoutPage() {
               </div>
 
               {error && (
-                <p className="text-[12px] font-sans text-brand-wine bg-brand-wine/5 border border-brand-wine/20 px-3 py-2.5 leading-snug">
+                <p role="alert" className="text-[12px] font-sans text-brand-wine bg-brand-wine/5 border border-brand-wine/20 px-3 py-2.5 leading-snug">
                   {error}
                 </p>
               )}
@@ -405,24 +452,42 @@ export default function CheckoutPage() {
   );
 }
 
+/** Money may have moved and we could not confirm it. The webhook and the hourly check will. */
+const UNCONFIRMED =
+  "We couldn't confirm your payment yet. If money left your account, please don't pay again: your order will be confirmed by email shortly, or refunded.";
+
+function StockProblemNote({ problem }: { problem?: { available: number } }) {
+  if (!problem) return null;
+  return (
+    <p className="mt-1 text-[11px] font-sans text-brand-wine">
+      {problem.available === 0 ? "Sold out. Please remove it." : `Only ${problem.available} left.`}
+    </p>
+  );
+}
+
 function MethodOption({
   active,
   onClick,
   icon,
   title,
   subtitle,
+  disabled = false,
 }: {
   active: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   title: string;
   subtitle: string;
+  disabled?: boolean;
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      disabled={disabled}
+      aria-pressed={active}
       className={cn(
-        "w-full flex items-center gap-4 px-5 py-4 border text-left transition-colors",
+        "w-full flex items-center gap-4 px-5 py-4 border text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
         active ? "border-brand-gold bg-brand-gold/5" : "border-brand-ivory-deep bg-white hover:border-brand-gold/50"
       )}
     >

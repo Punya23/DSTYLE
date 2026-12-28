@@ -34,7 +34,7 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
   const [edited, setEdited] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<Record<string, boolean>>({});
-  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const [failed, setFailed] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [onlyProblems, setOnlyProblems] = useState(false);
 
@@ -70,6 +70,7 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
 
   const handleSave = async (skuId: string) => {
     const newStock = edited[skuId];
+    const expectedStock = skus.find((s) => s.id === skuId)?.stock;
     if (newStock === undefined) return;
 
     setSaving(skuId);
@@ -77,7 +78,7 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
       const res = await fetch(`/api/admin/inventory/${skuId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stock: newStock }),
+        body: JSON.stringify({ stock: newStock, expectedStock }),
       });
 
       if (res.ok) {
@@ -88,14 +89,20 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
           return next;
         });
         setSaved((prev) => ({ ...prev, [skuId]: true }));
-        setFailed((prev) => ({ ...prev, [skuId]: false }));
+        setFailed((prev) => ({ ...prev, [skuId]: "" }));
         setTimeout(() => setSaved((prev) => ({ ...prev, [skuId]: false })), 2000);
       } else {
-        setFailed((prev) => ({ ...prev, [skuId]: true }));
+        const json = await res.json().catch(() => ({}));
+        // Something sold meanwhile. Show the real number; the typed one stays,
+        // so saving again is a deliberate choice made against it.
+        if (typeof json.stock === "number") {
+          setSkus((prev) => prev.map((s) => (s.id === skuId ? { ...s, stock: json.stock } : s)));
+        }
+        setFailed((prev) => ({ ...prev, [skuId]: json.error ?? "Could not save." }));
       }
     } catch (err) {
       console.error(err);
-      setFailed((prev) => ({ ...prev, [skuId]: true }));
+      setFailed((prev) => ({ ...prev, [skuId]: "Could not save. Check your connection." }));
     } finally {
       setSaving(null);
     }
@@ -249,8 +256,13 @@ export function InventoryTable({ initialSkus }: InventoryTableProps) {
                           className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-[9px] font-sans tracking-luxe uppercase border border-brand-ink text-brand-ink hover:bg-brand-ink hover:text-white transition-colors disabled:opacity-50"
                         >
                           {saved[sku.id] ? <Check size={10} /> : <Save size={10} />}
-                          {saving === sku.id ? "Saving" : saved[sku.id] ? "Saved" : failed[sku.id] ? "Failed — retry" : "Save"}
+                          {saving === sku.id ? "Saving" : saved[sku.id] ? "Saved" : "Save"}
                         </button>
+                      )}
+                      {dirty && failed[sku.id] && (
+                        <p role="alert" className="mt-1.5 text-[10px] font-sans text-brand-wine">
+                          {failed[sku.id]}
+                        </p>
                       )}
                     </div>
                   );

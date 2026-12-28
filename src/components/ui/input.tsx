@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -7,7 +7,9 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, className, id, ...props }, ref) => {
+  ({ label, error, className, id: givenId, ...props }, ref) => {
+    const fallbackId = useId();
+    const id = givenId ?? fallbackId;
     return (
       <div className="flex flex-col gap-2">
         {label && (
@@ -21,6 +23,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           className={cn(
             // 16px on touch, 14px from `sm` up: iOS Safari auto-zooms the page
             // when a focused input's font-size is under 16px, and that zoom is
@@ -31,7 +35,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
         />
-        {error && <p className="text-xs font-sans text-brand-wine">{error}</p>}
+        {error && (
+          <p id={`${id}-error`} className="text-xs font-sans text-brand-wine">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

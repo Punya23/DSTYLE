@@ -6,9 +6,12 @@ import { POLICIES, POLICY_SLUGS, getPolicy } from "@/data/policies";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema } from "@/lib/structured-data";
 
-/** Policy copy is compiled in, so every page can be fully static. */
-export const dynamicParams = false;
-
+/**
+ * Policy copy is compiled in, so every page is prerendered. Leave `dynamicParams`
+ * alone: with it off, the first `revalidatePath("/", "layout")` (saving store
+ * settings does one) turns all of these into 404s until the next deploy.
+ * `notFound()` below already handles unknown slugs.
+ */
 export function generateStaticParams() {
   return POLICY_SLUGS.map((slug) => ({ slug }));
 }

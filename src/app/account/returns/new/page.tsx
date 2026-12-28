@@ -9,6 +9,8 @@ import {
   orderRef,
   returnWindowClosesAt,
 } from "@/lib/account";
+import { variantLabel } from "@/lib/utils";
+import { paidForUnits } from "@/lib/pricing";
 import { AccountSection } from "@/components/account/AccountSection";
 import {
   ReturnRequestForm,
@@ -30,7 +32,7 @@ export default async function NewReturnPage({
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: session.user.id },
     include: {
-      returns: { select: { id: true } },
+      returns: { select: { status: true } },
       items: {
         include: {
           sku: {
@@ -50,12 +52,12 @@ export default async function NewReturnPage({
 
   if (!order) notFound();
 
-  if (!isReturnEligible(order, order.returns.length > 0)) {
+  if (!isReturnEligible(order, order.returns)) {
     return (
       <AccountSection title="Request a Return">
         <div className="border border-brand-ivory-deep bg-white p-6">
           <p className="text-[12px] font-sans text-[#666666]">
-            {order.returns.length > 0
+            {order.returns.some((r) => r.status !== "CANCELLED")
               ? "This order already has a return request."
               : `Returns are open for ${RETURN_WINDOW_DAYS} days after delivery, and this order is outside that window.`}
           </p>
@@ -70,14 +72,20 @@ export default async function NewReturnPage({
     );
   }
 
-  const items: ReturnableItem[] = order.items.map((item) => ({
-    id: item.id,
-    productName: item.sku.product.name,
-    size: item.sku.size,
-    quantity: item.quantity,
-    lineTotal: Number(item.priceSnap) * item.quantity,
-    image: item.sku.product.images[0]?.url ?? null,
-  }));
+  const items: ReturnableItem[] = order.items.flatMap((item) => {
+    // Units that sold out were refunded already and never arrived.
+    const received = item.quantity - item.cancelledQty;
+    if (received <= 0) return [];
+    return {
+      id: item.id,
+      productName: item.sku.product.name,
+      size: variantLabel(item.sku),
+      quantity: received,
+      // After any coupon: the refund is what was paid, not the list price.
+      lineTotal: paidForUnits(order, item, received),
+      image: item.sku.product.images[0]?.url ?? null,
+    };
+  });
 
   return (
     <AccountSection

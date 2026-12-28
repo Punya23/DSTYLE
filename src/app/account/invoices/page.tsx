@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
 import {
   INVOICEABLE_STATUSES,
-  ORDER_STATUS_LABELS,
+  orderStatusLabel,
   formatDate,
   invoiceNumber,
   orderRef,
@@ -67,7 +67,7 @@ export default async function InvoicesPage() {
                     {formatDate(order.createdAt)}
                   </td>
                   <td className="px-5 py-4 text-[12px] font-sans text-[#666666]">
-                    {ORDER_STATUS_LABELS[order.status]}
+                    {orderStatusLabel(order.status, order.paymentMethod)}
                   </td>
                   <td className="px-5 py-4 text-[12px] font-sans font-medium text-black">
                     {formatPrice(Number(order.totalAmount))}

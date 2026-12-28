@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, variantLabel } from "@/lib/utils";
 import {
   RETURN_STATUS_LABELS,
   RETURN_STATUS_VARIANT,
@@ -13,7 +13,7 @@ import {
 } from "@/lib/account";
 import { Badge } from "@/components/ui/badge";
 import { AccountSection, EmptyState } from "@/components/account/AccountSection";
-import { CancelReturnButton } from "@/components/account/CancelReturnButton";
+import { CancelButton } from "@/components/account/CancelButton";
 
 export const metadata = { title: "Returns · Dstyle" };
 
@@ -112,13 +112,24 @@ export default async function ReturnsPage() {
                         {line.orderItem.sku.product.name}
                       </p>
                       <p className="text-[11px] font-sans text-[#888888]">
-                        Size {line.orderItem.sku.size} · Qty {line.quantity}
+                        Size {variantLabel(line.orderItem.sku)} · Qty {line.quantity}
                       </p>
                     </div>
                   </div>
                 ))}
               </div>
 
+              {request.pickupAt && (request.status === "APPROVED" || request.status === "PICKED_UP") && (
+                <p className="mt-4 border-t border-brand-ivory-deep pt-3 text-[12px] font-sans text-black">
+                  {request.status === "APPROVED" ? "Pickup on" : "Pickup was booked for"}{" "}
+                  {formatDate(request.pickupAt)}
+                  {request.carrier ? ` with ${request.carrier}` : ""}
+                  {request.trackingNumber ? ` (${request.trackingNumber})` : ""}.
+                </p>
+              )}
+              {request.staffNote && (
+                <p className="mt-3 text-[12px] font-sans text-black">From us: {request.staffNote}</p>
+              )}
               {request.comment && (
                 <p className="mt-4 border-t border-brand-ivory-deep pt-3 text-[12px] font-sans text-[#666666]">
                   {request.comment}
@@ -127,7 +138,12 @@ export default async function ReturnsPage() {
 
               {isReturnCancellable(request.status) && (
                 <div className="mt-4 border-t border-brand-ivory-deep pt-3">
-                  <CancelReturnButton returnId={request.id} />
+                  <CancelButton
+                    endpoint={`/api/account/returns/${request.id}`}
+                    method="PATCH"
+                    label="Cancel return"
+                    question="Withdraw this request?"
+                  />
                 </div>
               )}
             </div>

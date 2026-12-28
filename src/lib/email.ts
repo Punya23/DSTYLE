@@ -7,9 +7,9 @@ import { COMPANY } from "@/lib/company";
  *
  * Contact-form text is attacker-controlled and lands in the operator's inbox;
  * a mail client that renders the resulting HTML would otherwise happily render
- * whatever markup the sender typed.
+ * whatever markup the sender typed. The same goes for customer and product names.
  */
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -55,8 +55,8 @@ export async function sendOrderConfirmationEmail(payload: OrderEmailPayload): Pr
       (i) => `
       <tr>
         <td style="padding:12px 0;border-bottom:1px solid #eee;font-family:Georgia,serif;color:#1a1a1a;">
-          ${i.name}<br/>
-          <span style="font-size:12px;color:#888;">Size ${i.size} · Qty ${i.quantity}</span>
+          ${escapeHtml(i.name)}<br/>
+          <span style="font-size:12px;color:#888;">Size ${escapeHtml(i.size)} · Qty ${i.quantity}</span>
         </td>
         <td style="padding:12px 0;border-bottom:1px solid #eee;text-align:right;color:#1a1a1a;">
           ${formatPrice(i.price * i.quantity)}
@@ -71,7 +71,7 @@ export async function sendOrderConfirmationEmail(payload: OrderEmailPayload): Pr
       <div style="font-family:Georgia,serif;font-size:28px;letter-spacing:6px;text-transform:uppercase;">Dstyle</div>
       <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#b8935e;margin-top:6px;">Indian Couture</div>
     </div>
-    <h1 style="font-family:Georgia,serif;font-style:italic;font-weight:300;font-size:26px;text-align:center;">Thank you, ${payload.customerName || "there"}.</h1>
+    <h1 style="font-family:Georgia,serif;font-style:italic;font-weight:300;font-size:26px;text-align:center;">Thank you, ${escapeHtml(payload.customerName || "there")}.</h1>
     <p style="text-align:center;color:#666;font-size:14px;line-height:1.6;">
       Your order <strong>#${payload.orderId.slice(-8).toUpperCase()}</strong> is confirmed.
       Our atelier will begin preparing your pieces with care.

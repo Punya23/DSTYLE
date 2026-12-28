@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, signIn } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword, validatePasswordStrength } from "@/lib/password";
 import { sendPasswordChangedEmail } from "@/lib/auth-emails";
@@ -47,6 +47,7 @@ export async function PUT(req: NextRequest) {
     where: { id: user.id },
     data: {
       passwordHash: await hashPassword(parsed.newPassword),
+      passwordChangedAt: new Date(),
       // Setting a password from an authenticated session is itself proof of
       // control; magic-link and Google users are already verified anyway.
       ...(user.emailVerified ? {} : { emailVerified: new Date() }),
@@ -60,6 +61,16 @@ export async function PUT(req: NextRequest) {
   });
 
   if (user.email) {
+    try {
+      // The change ends every session, this one included. Keep this one going.
+      await signIn("password", {
+        email: user.email,
+        password: parsed.newPassword,
+        redirect: false,
+      });
+    } catch (err) {
+      console.error("[account/password] could not renew the session", err);
+    }
     try {
       await sendPasswordChangedEmail(user.email);
     } catch (err) {

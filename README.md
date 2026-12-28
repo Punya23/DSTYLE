@@ -20,6 +20,22 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Tests
+
+`npm run test:e2e` runs the shop, checkout, account and admin flows against a
+local database. Setup is in [e2e/README.md](e2e/README.md).
+
+## Deploying a change that adds a migration
+
+Apply it to the live database **before** deploying the code, which reads columns
+the old schema does not have. That database has no migration history, so
+`prisma migrate deploy` refuses to run; apply the new file itself. Every migration
+here can be run twice safely.
+
+```bash
+npx prisma db execute --file prisma/migrations/<folder>/migration.sql
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

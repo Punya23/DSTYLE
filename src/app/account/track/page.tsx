@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ORDER_STATUS_LABELS, ORDER_STATUS_VARIANT, formatDate, orderRef } from "@/lib/account";
+import { orderStatusLabel, ORDER_STATUS_VARIANT, formatDate, orderRef } from "@/lib/account";
 import { Badge } from "@/components/ui/badge";
 import { AccountSection } from "@/components/account/AccountSection";
 import { TrackOrderForm } from "@/components/account/TrackOrderForm";
@@ -19,6 +19,7 @@ export default async function TrackOrderPage() {
     createdAt: Date;
     carrier: string | null;
     trackingNumber: string | null;
+    paymentMethod: string | null;
   }[] = [];
 
   try {
@@ -34,6 +35,7 @@ export default async function TrackOrderPage() {
         createdAt: true,
         carrier: true,
         trackingNumber: true,
+        paymentMethod: true,
       },
     })) as typeof inTransit;
   } catch {
@@ -44,7 +46,7 @@ export default async function TrackOrderPage() {
     <div className="space-y-12">
       <AccountSection
         title="On the way"
-        description="Orders that have been paid for but not delivered yet."
+        description="Confirmed orders that have not been delivered yet."
       >
         {inTransit.length === 0 ? (
           <p className="border border-brand-ivory-deep bg-white p-6 text-[12px] font-sans text-[#888888]">
@@ -68,7 +70,7 @@ export default async function TrackOrderPage() {
                   </p>
                 </div>
                 <Badge variant={ORDER_STATUS_VARIANT[order.status]}>
-                  {ORDER_STATUS_LABELS[order.status]}
+                  {orderStatusLabel(order.status, order.paymentMethod)}
                 </Badge>
               </Link>
             ))}

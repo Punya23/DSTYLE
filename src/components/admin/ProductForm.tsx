@@ -28,6 +28,8 @@ interface SkuRow {
   color: string;
   price: string;
   stock: string;
+  /** Stock when the page loaded, sent back so a sale made meanwhile survives. */
+  stockWas?: number;
   skuCode: string;
   isActive: boolean;
   lowStockAt: string;
@@ -62,8 +64,7 @@ export interface ProductFormInitial {
   description: string;
   collectionId: string;
   basePrice: string;
-  /** Optional so callers that predate compare-at pricing still type-check. */
-  mrp?: string;
+  mrp: string;
   tags: string;
   isVisible: boolean;
   isFeatured: boolean;
@@ -108,9 +109,7 @@ export function ProductForm({ initial, collections, mode }: ProductFormProps) {
     formState: { errors, isSubmitting },
   } = useForm<ProductFormInput>({
     resolver: zodResolver(productFormSchema),
-    // `mrp` is optional on the initial shape but the input has to stay
-    // controlled, so it is filled in rather than left undefined.
-    defaultValues: { ...initial, mrp: initial.mrp ?? "" },
+    defaultValues: initial,
   });
 
   /**

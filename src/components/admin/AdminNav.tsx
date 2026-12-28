@@ -11,15 +11,19 @@ import {
   Undo2,
   Ticket,
   Settings,
+  LayoutGrid,
+  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ADMIN_NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Products", href: "/admin/products", icon: Package },
+  { label: "Collections", href: "/admin/collections", icon: LayoutGrid },
   { label: "Inventory", href: "/admin/inventory", icon: Layers },
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { label: "Returns", href: "/admin/returns", icon: Undo2 },
+  { label: "Reviews", href: "/admin/reviews", icon: Star },
   { label: "Coupons", href: "/admin/coupons", icon: Ticket },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];

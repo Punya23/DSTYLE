@@ -56,7 +56,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           <span className="mt-6 block h-px w-16 gold-rule-solid opacity-60" />
         </header>
 
-        <div className="grid gap-10 lg:grid-cols-[200px_1fr] lg:gap-16">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[200px_1fr] lg:gap-16">
           <AccountNav items={items} />
           <div className="min-w-0">{children}</div>
         </div>

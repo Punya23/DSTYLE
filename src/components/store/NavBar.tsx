@@ -36,7 +36,7 @@ const getNavCollections = cache(async (): Promise<NavCollection[]> => {
     const rows = await prisma.collection.findMany({
       where: { isVisible: true },
       orderBy: { sortOrder: "asc" },
-      include: { _count: { select: { products: true } } },
+      include: { _count: { select: { products: { where: { isVisible: true } } } } },
     });
 
     return rows.map((c) => ({
@@ -69,7 +69,7 @@ function offerMessages(config: StoreConfig): string[] {
       : "Complimentary shipping on every order"
   );
 
-  messages.push(
+  if (config.codEnabled) messages.push(
     config.codFee > 0
       ? `Cash on delivery — ${formatPrice(config.codFee)} handling fee`
       : "Cash on delivery available at no extra charge"

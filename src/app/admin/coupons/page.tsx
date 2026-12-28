@@ -25,6 +25,8 @@ async function getCoupons(): Promise<AdminCoupon[]> {
       usageCount: c.usageCount,
       isActive: c.isActive,
       firstOrderOnly: c.firstOrderOnly,
+      collectionIds: c.collectionIds,
+      productIds: c.productIds,
     }));
   } catch {
     return [];
@@ -32,7 +34,10 @@ async function getCoupons(): Promise<AdminCoupon[]> {
 }
 
 export default async function AdminCouponsPage() {
-  const coupons = await getCoupons();
+  const [coupons, collections] = await Promise.all([
+    getCoupons(),
+    prisma.collection.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
 
   const live = coupons.filter(
     (c) => c.isActive && (!c.expiresAt || new Date(c.expiresAt) > new Date())
@@ -47,7 +52,7 @@ export default async function AdminCouponsPage() {
         description={`${live} live · ${redeemed} total redemption${redeemed === 1 ? "" : "s"}`}
       />
 
-      <CouponManager initial={coupons} />
+      <CouponManager initial={coupons} collections={collections} />
     </div>
   );
 }

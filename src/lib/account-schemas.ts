@@ -49,8 +49,6 @@ export const passwordChangeSchema = z.object({
   newPassword: z.string().min(PASSWORD_MIN_LENGTH),
 });
 
-export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;
-
 /**
  * What the form validates. Adds the confirmation field, which exists only in the
  * UI — there is nothing for the server to do with it.
@@ -122,7 +120,10 @@ export const returnRequestSchema = z.object({
         quantity: z.number().int().min(1),
       })
     )
-    .min(1, "Select at least one item to return"),
+    .min(1, "Select at least one item to return")
+    .refine((lines) => new Set(lines.map((l) => l.orderItemId)).size === lines.length, {
+      message: "Each item can only be listed once",
+    }),
 });
 
 export type ReturnRequestInput = z.infer<typeof returnRequestSchema>;
@@ -132,7 +133,12 @@ export type ReturnRequestInput = z.infer<typeof returnRequestSchema>;
 /* -------------------------------------------------------------------------- */
 
 export const trackOrderSchema = z.object({
-  reference: z.string().trim().min(4, "Enter your order reference").max(40),
+  reference: z
+    .string()
+    .trim()
+    // Matched as the tail of an order id, so anything but id characters (above
+    // all `%` and `_`, which SQL reads as wildcards) must never reach the query.
+    .regex(/^#?[a-z0-9]{8,30}$/i, "Enter the 8-character reference from your order email"),
   email: z.string().trim().email("Enter the email used on the order"),
 });
 
@@ -151,6 +157,8 @@ export const storeSettingsSchema = z.object({
   shippingFlat: z.number().min(0, "Shipping can't be negative"),
   freeShippingThreshold: z.number().min(0, "Threshold can't be negative"),
   codFee: z.number().min(0, "Fee can't be negative"),
+  codEnabled: z.boolean(),
+  codMaxOrder: z.number().min(0, "Limit can't be negative"),
 });
 
 export type StoreSettingsInput = z.infer<typeof storeSettingsSchema>;
@@ -170,8 +178,6 @@ export const newsletterSchema = z.object({
    */
   company: z.string().max(200).optional(),
 });
-
-export type NewsletterInput = z.infer<typeof newsletterSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* Contact                                                                     */

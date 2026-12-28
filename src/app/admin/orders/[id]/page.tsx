@@ -1,28 +1,29 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/utils";
-import { formatDateTime, orderRef } from "@/lib/account";
+import { formatDateTime, hasInvoice, orderRef, paymentLabel } from "@/lib/account";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
+import { OrderBill } from "@/components/account/OrderBill";
+import { OrderMoneyPanel } from "@/components/admin/OrderMoneyPanel";
 import { OrderTimelinePanel } from "@/components/admin/OrderTimelinePanel";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import type { OrderStatus } from "@/types";
 
-async function getOrder(id: string) {
-  try {
-    return await prisma.order.findUnique({
-      where: { id },
-      include: {
-        user: { select: { name: true, email: true, phone: true } },
-        address: true,
-        items: {
-          include: { sku: { include: { product: { select: { name: true, slug: true } } } } },
-        },
-        events: { orderBy: { createdAt: "desc" } },
+function getOrder(id: string) {
+  return prisma.order.findUnique({
+    where: { id },
+    include: {
+      user: { select: { name: true, email: true, phone: true } },
+      address: true,
+      items: {
+        include: { sku: { include: { product: { select: { name: true, slug: true } } } } },
       },
-    });
-  } catch {
-    return null;
-  }
+      events: { orderBy: { createdAt: "desc" } },
+      refunds: { orderBy: { createdAt: "asc" } },
+    },
+  });
 }
 
 export default async function AdminOrderDetailPage({
@@ -31,31 +32,35 @@ export default async function AdminOrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const order = await getOrder(id);
+  const [order, session] = await Promise.all([getOrder(id), auth()]);
   if (!order) notFound();
 
-  const money = [
-    { label: "Subtotal", value: Number(order.subtotal) },
-    ...(Number(order.discountTotal) > 0
-      ? [
-          {
-            label: order.couponCode ? `Discount (${order.couponCode})` : "Discount",
-            value: -Number(order.discountTotal),
-          },
-        ]
-      : []),
-    ...(Number(order.taxTotal) > 0 ? [{ label: "GST", value: Number(order.taxTotal) }] : []),
-    { label: "Shipping", value: Number(order.shippingTotal) },
-  ];
+  const refunded = order.refunds.reduce((sum, r) => sum + Number(r.amount), 0);
 
   return (
     <div className="p-4 sm:p-8">
       <AdminPageHeader
         kicker="Fulfilment"
         title={orderRef(order.id)}
-        description={`Placed ${formatDateTime(order.createdAt)}${order.paymentMethod ? ` · ${order.paymentMethod}` : ""}`}
+        description={`Placed ${formatDateTime(order.createdAt)} · ${paymentLabel(order)}`}
         back={{ href: "/admin/orders", label: "All orders" }}
-        action={<OrderStatusSelect orderId={order.id} currentStatus={order.status as OrderStatus} />}
+        action={
+          <div className="flex flex-col items-end gap-3">
+            <OrderStatusSelect
+              orderId={order.id}
+              currentStatus={order.status}
+              paymentMethod={order.paymentMethod}
+            />
+            {hasInvoice(order.status) && (
+              <Link
+                href={`/admin/orders/${order.id}/invoice`}
+                className="text-[11px] font-sans underline underline-offset-2 hover:text-brand-gold-deep"
+              >
+                Invoice
+              </Link>
+            )}
+          </div>
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 lg:gap-10">
@@ -89,6 +94,12 @@ export default async function AdminOrderDetailPage({
                       {item.sku.size}
                       {item.sku.color ? ` · ${item.sku.color}` : ""} × {item.quantity}
                     </p>
+                    {item.cancelledQty > 0 && (
+                      <p className="text-[11px] font-sans font-medium text-brand-wine mt-0.5">
+                        Do not send {item.cancelledQty} of these. Sold out and
+                        refunded
+                      </p>
+                    )}
                     {Number(item.taxRate) > 0 && (
                       <p className="text-[10px] font-sans text-[#aaa] mt-0.5">
                         GST {Number(item.taxRate)}% · {formatPrice(Number(item.taxAmount))}
@@ -101,23 +112,27 @@ export default async function AdminOrderDetailPage({
                 </div>
               ))}
 
-              <div className="p-4 space-y-2">
-                {money.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex justify-between text-[12px] font-sans text-[#888888]"
-                  >
-                    <span>{row.label}</span>
-                    <span>{formatPrice(row.value)}</span>
-                  </div>
-                ))}
-                <div className="flex justify-between text-[13px] font-sans font-medium text-black border-t border-[#eee] pt-2.5">
-                  <span>Total</span>
-                  <span>{formatPrice(Number(order.totalAmount))}</span>
-                </div>
+              <div className="p-4">
+                <OrderBill order={order} refunded={refunded} />
               </div>
             </div>
           </section>
+
+          <OrderMoneyPanel
+            orderId={order.id}
+            canPayRefunds={session?.user?.role === "ADMIN"}
+            canCheckPayment={Boolean(order.razorpayOrderId) && !order.razorpayPaymentId}
+            refunds={order.refunds.map((r) => ({
+              id: r.id,
+              amount: Number(r.amount),
+              method: r.method,
+              status: r.status,
+              reason: r.reason,
+              error: r.error,
+              gatewayRefundId: r.gatewayRefundId,
+              createdAt: r.createdAt.toISOString(),
+            }))}
+          />
 
           <section>
             <h2 className="text-[10px] font-sans font-medium tracking-luxe uppercase text-brand-gold mb-4">

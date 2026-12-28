@@ -19,8 +19,8 @@ interface ProductTrustProps {
   deliveryTime?: string | null;
   /** StoreSetting.freeShippingThreshold */
   freeShippingThreshold: number;
-  /** StoreSetting.codFee — 0 means COD carries no surcharge. */
-  codFee: number;
+  /** StoreSetting.codFee. 0 means no surcharge, null means COD is switched off. */
+  codFee: number | null;
   className?: string;
 }
 
@@ -47,7 +47,9 @@ export function ProductTrust({
     icon: <CreditCard size={15} strokeWidth={1.5} />,
     label: "Payment",
     detail:
-      codFee > 0
+      codFee === null
+        ? "Card, UPI and netbanking"
+        : codFee > 0
         ? `Card, UPI and netbanking, or cash on delivery for ${formatPrice(codFee)}`
         : "Card, UPI and netbanking, or cash on delivery at no extra charge",
   });

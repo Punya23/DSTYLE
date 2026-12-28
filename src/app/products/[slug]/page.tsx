@@ -126,12 +126,12 @@ async function getRatingSummary(productId: string) {
   try {
     const [agg, latest] = await Promise.all([
       prisma.review.aggregate({
-        where: { productId },
+        where: { productId, isHidden: false },
         _avg: { rating: true },
         _count: { rating: true },
       }),
       prisma.review.findMany({
-        where: { productId },
+        where: { productId, isHidden: false },
         orderBy: { createdAt: "desc" },
         take: 5,
         select: {
@@ -546,7 +546,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               fabric={(product as { fabric?: string | null }).fabric ?? product.material}
               deliveryTime={(product as { deliveryTime?: string | null }).deliveryTime}
               freeShippingThreshold={storeConfig.freeShippingThreshold}
-              codFee={storeConfig.codFee}
+              codFee={storeConfig.codEnabled ? storeConfig.codFee : null}
               className="pt-2"
             />
 
@@ -564,7 +564,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               deliveryTime={(product as { deliveryTime?: string | null }).deliveryTime}
               shippingFlat={storeConfig.shippingFlat}
               freeShippingThreshold={storeConfig.freeShippingThreshold}
-              codFee={storeConfig.codFee}
+              codFee={storeConfig.codEnabled ? storeConfig.codFee : null}
               returnWindowDays={RETURN_WINDOW_DAYS}
               rating={ratings?.rating ?? null}
               reviews={tabReviews}

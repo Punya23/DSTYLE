@@ -284,3 +284,20 @@ export async function redeemCoupon(
   });
   return true;
 }
+
+/** Give a customer their coupon back when the order it was used on is cancelled. */
+export async function releaseCoupon(db: Db, orderId: string): Promise<void> {
+  const used = await db.couponRedemption.findMany({
+    where: { orderId },
+    select: { id: true, couponId: true },
+  });
+  for (const { id, couponId } of used) {
+    const { count } = await db.couponRedemption.deleteMany({ where: { id } });
+    if (count === 1) {
+      await db.coupon.updateMany({
+        where: { id: couponId, usageCount: { gt: 0 } },
+        data: { usageCount: { decrement: 1 } },
+      });
+    }
+  }
+}

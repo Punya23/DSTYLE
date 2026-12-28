@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Bookmark, Heart, Minus, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +55,8 @@ export function ProductActions({
   // The desktop panel and the mobile sheet are both mounted at once, so every
   // id in here has to be instance-scoped.
   const uid = useId();
-  const [selectedSize, setSelectedSize] = useState("");
+  // The exact variant, not its size: "M" can exist in two colours.
+  const [selectedSkuId, setSelectedSkuId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
@@ -68,8 +70,12 @@ export function ProductActions({
 
   // Availability is derived from stock, never from a stored "enabled" flag —
   // a size disables itself the moment its count reaches zero.
-  const sizes = useMemo(() => availabilityFor(skus), [skus]);
-  const selected = sizes.find((s) => s.size === selectedSize);
+  const variants = useMemo(() => availabilityFor(skus), [skus]);
+  const colors = useMemo(() => [...new Set(variants.map((v) => v.color))], [variants]);
+  const [color, setColor] = useState(colors[0] ?? null);
+  const sizes = variants.filter((v) => v.color === color);
+  const selected = sizes.find((s) => s.skuId === selectedSkuId);
+  const selectedSize = selected?.size ?? "";
   const soldOut = isSoldOut(skus);
   const minPrice = fromPrice(skus);
   const wishlisted = isWishlisted(productId);
@@ -109,8 +115,8 @@ export function ProductActions({
     if (!selected?.available) {
       setError(
         selected?.disabled
-          ? "This size is unavailable — try pre-book instead"
-          : "This size is out of stock — try pre-book instead"
+          ? "This size is unavailable. Try pre-book instead."
+          : "This size is out of stock. Try pre-book instead."
       );
       return false;
     }
@@ -152,7 +158,9 @@ export function ProductActions({
   };
 
   const whatsappMessage = (intent: "prebook" | "appointment") => {
-    const sizeLine = selectedSize ? `Size: ${selectedSize}` : "Size: To be confirmed";
+    const sizeLine = selected
+      ? `Size: ${selected.size}${selected.color ? `, ${selected.color}` : ""}`
+      : "Size: To be confirmed";
     const prefix =
       intent === "prebook"
         ? `Hi Dstyle, I'd like to pre-book:\n\n*${productName}*`
@@ -191,6 +199,37 @@ export function ProductActions({
         </div>
       )}
 
+      {colors.length > 1 && (
+        <div role="group" aria-label="Colour">
+          <p className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+            Colour
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {colors.map((option) => (
+              <button
+                key={option ?? "default"}
+                type="button"
+                aria-pressed={option === color}
+                onClick={() => {
+                  setColor(option);
+                  setSelectedSkuId("");
+                  setQuantity(1);
+                  setError("");
+                }}
+                className={cn(
+                  "min-h-[44px] px-4 text-[12px] font-sans border transition-colors",
+                  option === color
+                    ? "border-brand-ink bg-brand-ink text-white"
+                    : "border-brand-ivory-deep text-black hover:border-brand-gold"
+                )}
+              >
+                {option ?? "As shown"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div>
         <div className="flex items-center justify-between gap-3 mb-3">
           <span className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
@@ -215,21 +254,20 @@ export function ProductActions({
             <button
               key={size.skuId}
               type="button"
-              disabled={!size.available}
-              aria-disabled={!size.available}
+              aria-pressed={selectedSkuId === size.skuId}
               // Without this, the accessible name is just the button's text
               // content — "S" and a visually-block "Low" caption collapse
               // into one run for assistive tech ("SLow"), losing the meaning
               // the sighted layout carries.
               aria-label={
                 !size.available
-                  ? `Size ${size.size}, unavailable`
+                  ? `Size ${size.size}, sold out`
                   : size.lowStock
                     ? `Size ${size.size}, low stock`
                     : `Size ${size.size}`
               }
               onClick={() => {
-                setSelectedSize(size.size);
+                setSelectedSkuId(size.skuId);
                 // A new variant carries its own stock, so the count starts over
                 // rather than silently exceeding what this size actually has.
                 setQuantity(1);
@@ -237,17 +275,19 @@ export function ProductActions({
               }}
               className={cn(
                 "relative min-h-[48px] min-w-[48px] px-4 text-[12px] font-sans font-medium border transition-all duration-300",
-                selectedSize === size.size
-                  ? "border-brand-ink bg-brand-ink text-white"
+                selectedSkuId === size.skuId
+                  ? size.available
+                    ? "border-brand-ink bg-brand-ink text-white"
+                    : "border-brand-ink text-[#767676] line-through"
                   : !size.available
-                    ? // Struck through and non-interactive: unmistakably gone,
-                      // but still visible so the shopper knows it exists.
-                      "border-brand-ivory-deep text-[#c4c0bb] line-through cursor-not-allowed"
+                    ? // Struck through: unmistakably gone. Still tappable, because
+                      // that is how a shopper asks to be told when it is back.
+                      "border-brand-ivory-deep text-[#767676] line-through hover:border-brand-gold"
                     : "border-brand-ivory-deep text-black hover:border-brand-gold active:bg-brand-ivory"
               )}
             >
               {size.size}
-              {size.lowStock && size.available && selectedSize !== size.size && (
+              {size.lowStock && size.available && selectedSkuId !== size.skuId && (
                 <span className="block text-[8px] font-normal tracking-wide opacity-60">Low</span>
               )}
             </button>
@@ -260,9 +300,7 @@ export function ProductActions({
           </p>
         )}
         {selected && !selected.available && (
-          <p className="mt-2.5 text-[11px] font-sans text-[#888888]">
-            Unavailable in this size — pre-book to reserve
-          </p>
+          <NotifyMe key={selected.skuId} skuId={selected.skuId} size={selected.size} />
         )}
       </div>
 
@@ -405,7 +443,7 @@ export function ProductActions({
       <SizeGuide
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-        availableSizes={sizes.map((s) => s.size)}
+        availableSizes={[...new Set(variants.map((s) => s.size))]}
       />
 
       <Modal
@@ -441,6 +479,70 @@ export function ProductActions({
         </div>
       </Modal>
     </div>
+  );
+}
+
+/** Shown when a sold-out size is picked: leave an email, hear when it is back. */
+function NotifyMe({ skuId, size }: { skuId: string; size: string }) {
+  const { data: session } = useSession();
+  const [email, setEmail] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  const value = email ?? session?.user?.email ?? "";
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("busy");
+    setError("");
+    try {
+      const res = await fetch("/api/stock-alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skuId, email: value }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) return setState("done");
+      setError(json.error ?? "Could not save that. Please try again.");
+    } catch {
+      setError("Could not reach us. Check your connection and try again.");
+    }
+    setState("idle");
+  };
+
+  if (state === "done") {
+    return (
+      <p role="status" className="mt-3 text-[12px] font-sans text-black">
+        We&apos;ll email you once when size {size} is back.
+      </p>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-2">
+      <p className="text-[12px] font-sans text-[#666666]">
+        Size {size} is sold out. Get one email when it is back.
+      </p>
+      <div className="flex gap-2">
+        <input
+          type="email"
+          required
+          autoComplete="email"
+          aria-label="Your email"
+          placeholder="you@example.com"
+          value={value}
+          onChange={(e) => setEmail(e.target.value)}
+          className="min-w-0 flex-1 border border-brand-ivory-deep bg-white px-3 py-3 text-base sm:text-sm font-sans text-black focus:border-brand-gold focus:outline-none"
+        />
+        <Button type="submit" size="sm" loading={state === "busy"}>
+          Notify me
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-[12px] font-sans text-brand-wine">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

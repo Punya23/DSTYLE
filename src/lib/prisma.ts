@@ -21,6 +21,9 @@ const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefi
  *   per-instance pool costs the database nothing. Going much higher is pointless:
  *   the bottleneck becomes Postgres backend processes, not client slots.
  *
+ *   `npm run build` lowers it to 4: every build worker opens its own pool, and a
+ *   database that runs out makes pages prerender with fallback content.
+ *
  * - `connectionTimeoutMillis: 10_000` — the important one. Failing fast turns a
  *   saturated pool into a handful of 500s that the error boundary can render,
  *   instead of a pile of requests that hold a function open (and billable) until

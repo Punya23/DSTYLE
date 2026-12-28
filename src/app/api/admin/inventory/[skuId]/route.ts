@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { refreshStorefront } from "@/lib/storefront-revalidate";
+import { announceStock } from "@/lib/stock";
 
 /**
  * Stock is the usual edit; `isActive` is the manual kill-switch for pulling a
@@ -12,11 +12,17 @@ import { refreshStorefront } from "@/lib/storefront-revalidate";
 const schema = z
   .object({
     stock: z.number().int().min(0).optional(),
+    /** The stock on the screen being edited. Required with `stock`. */
+    expectedStock: z.number().int().min(0).optional(),
     isActive: z.boolean().optional(),
     lowStockAt: z.number().int().min(0).optional(),
   })
-  .refine((body) => Object.values(body).some((v) => v !== undefined), {
-    message: "Nothing to update",
+  .refine(
+    (b) => b.stock !== undefined || b.isActive !== undefined || b.lowStockAt !== undefined,
+    { message: "Nothing to update" }
+  )
+  .refine((b) => b.stock === undefined || b.expectedStock !== undefined, {
+    message: "Send the stock you are changing from as well.",
   });
 
 export async function PATCH(
@@ -25,26 +31,32 @@ export async function PATCH(
 ) {
   const session = await auth();
   if (!session?.user || !["ADMIN", "STAFF"].includes(session.user.role)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
   try {
     const { skuId } = await params;
     const body = await req.json();
-    const data = schema.parse(body);
+    const { expectedStock, ...data } = schema.parse(body);
 
-    const updated = await prisma.sKU.update({
-      where: { id: skuId },
+    // Only if nothing sold since the page was opened. Writing the number
+    // blindly would put units back on sale that a customer already bought.
+    const { count } = await prisma.sKU.updateMany({
+      where: { id: skuId, ...(data.stock !== undefined ? { stock: expectedStock } : {}) },
       data,
     });
+    const sku = await prisma.sKU.findUnique({ where: { id: skuId } });
+    if (!sku) return NextResponse.json({ error: "Size not found" }, { status: 404 });
+    if (count === 0) {
+      return NextResponse.json(
+        { error: `Stock is now ${sku.stock}. Check it and save again.`, stock: sku.stock },
+        { status: 409 }
+      );
+    }
 
-    // Stock and `isActive` are both served straight off the cached
-    // `/api/products` payload and the prerendered PDP — without this, a piece
-    // just marked out of stock stays biddable to shoppers for the rest of the
-    // cache TTL / revalidation window.
-    await refreshStorefront();
+    await announceStock(undefined, [skuId]);
 
-    return NextResponse.json({ success: true, sku: updated });
+    return NextResponse.json({ success: true, sku });
   } catch (err) {
     if (err instanceof z.ZodError) {
       return NextResponse.json(

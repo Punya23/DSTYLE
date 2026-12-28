@@ -2,7 +2,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { evaluateCoupon } from "@/lib/coupons";
 import { computeQuote, type Quote, type QuoteLine } from "@/lib/pricing";
-import { getStoreConfig } from "@/lib/settings";
+import { readStoreConfig } from "@/lib/settings";
+import { formatPrice, variantLabel } from "@/lib/utils";
 
 /**
  * Server-authoritative cart pricing. The client sends nothing but SKU ids and
@@ -10,8 +11,6 @@ import { getStoreConfig } from "@/lib/settings";
  * back from the database here. Both `/api/cart/quote` and order creation call
  * this, so the number shown in the drawer is the number that gets charged.
  */
-
-type Db = Prisma.TransactionClient | typeof prisma;
 
 export interface RequestedItem {
   skuId: string;
@@ -22,19 +21,17 @@ export type HydratedSku = {
   id: string;
   size: string;
   color: string | null;
-  skuCode: string;
   stock: number;
   isActive: boolean;
   price: Prisma.Decimal;
   product: {
     id: string;
     name: string;
-    slug: string;
     collectionId: string | null;
+    isVisible: boolean;
     priceIncludesGst: boolean;
     gstRate: Prisma.Decimal | null;
     gstExempt: boolean;
-    images: { url: string }[];
   };
 };
 
@@ -48,13 +45,14 @@ export interface StockProblem {
 
 export interface CartQuoteResult {
   quote: Quote;
-  skus: HydratedSku[];
   lines: QuoteLine[];
   /** Lines that can't be fulfilled at the requested quantity. */
   problems: StockProblem[];
   /** Why a submitted coupon was rejected. Null when it applied or none sent. */
   couponError: string | null;
   couponId: string | null;
+  /** Why this bag can't be paid for in cash. Null when it can. */
+  codBlocked: string | null;
 }
 
 const skuInclude = {
@@ -62,29 +60,24 @@ const skuInclude = {
     select: {
       id: true,
       name: true,
-      slug: true,
       collectionId: true,
+      isVisible: true,
       priceIncludesGst: true,
       gstRate: true,
       gstExempt: true,
-      images: {
-        where: { isPrimary: true },
-        take: 1,
-        select: { url: true },
-      },
     },
   },
 } as const;
 
-export async function loadSkus(items: RequestedItem[], db: Db = prisma): Promise<HydratedSku[]> {
+async function loadSkus(items: RequestedItem[]): Promise<HydratedSku[]> {
   if (items.length === 0) return [];
-  return (await db.sKU.findMany({
+  return (await prisma.sKU.findMany({
     where: { id: { in: items.map((i) => i.skuId) } },
     include: skuInclude,
   })) as HydratedSku[];
 }
 
-export function toQuoteLine(sku: HydratedSku, quantity: number): QuoteLine {
+function toQuoteLine(sku: HydratedSku, quantity: number): QuoteLine {
   return {
     skuId: sku.id,
     productId: sku.product.id,
@@ -102,7 +95,6 @@ export interface BuildCartQuoteInput {
   couponCode?: string | null;
   userId?: string | null;
   paymentMethod?: "razorpay" | "cod";
-  db?: Db;
 }
 
 /**
@@ -111,17 +103,23 @@ export interface BuildCartQuoteInput {
  * alongside a correct total for everything else.
  */
 export async function buildCartQuote({
-  items,
+  items: requested,
   couponCode = null,
   userId = null,
   paymentMethod = "razorpay",
-  db = prisma,
 }: BuildCartQuoteInput): Promise<CartQuoteResult> {
-  const [config, skus] = await Promise.all([getStoreConfig(), loadSkus(items, db)]);
+  // One line per size. The same size sent twice would otherwise be checked
+  // against stock twice, each time for only part of what is being bought.
+  const wanted = new Map<string, number>();
+  for (const { skuId, quantity } of requested) {
+    wanted.set(skuId, (wanted.get(skuId) ?? 0) + quantity);
+  }
+  const items = [...wanted].map(([skuId, quantity]) => ({ skuId, quantity }));
+
+  const [config, skus] = await Promise.all([readStoreConfig(), loadSkus(items)]);
 
   const lines: QuoteLine[] = [];
   const problems: StockProblem[] = [];
-  const usable: HydratedSku[] = [];
 
   for (const item of items) {
     const sku = skus.find((s) => s.id === item.skuId);
@@ -130,13 +128,15 @@ export async function buildCartQuote({
       continue;
     }
 
-    // A size is unbuyable when it's out of stock or has been pulled by staff.
-    const available = sku.isActive ? sku.stock : 0;
+    // A size is unbuyable when it's out of stock, has been pulled by staff, or
+    // belongs to a piece staff have taken off the store. An old bag, or a saved
+    // link to the API, still knows its id.
+    const available = sku.isActive && sku.product.isVisible ? sku.stock : 0;
     if (available <= 0) {
       problems.push({
         skuId: sku.id,
         name: sku.product.name,
-        size: sku.size,
+        size: variantLabel(sku),
         available: 0,
       });
       continue;
@@ -145,7 +145,7 @@ export async function buildCartQuote({
       problems.push({
         skuId: sku.id,
         name: sku.product.name,
-        size: sku.size,
+        size: variantLabel(sku),
         available,
       });
     }
@@ -153,7 +153,6 @@ export async function buildCartQuote({
     // Price whatever we can actually ship.
     const quantity = Math.min(item.quantity, available);
     lines.push(toQuoteLine(sku, quantity));
-    usable.push(sku);
   }
 
   let applied = null;
@@ -161,7 +160,7 @@ export async function buildCartQuote({
   let couponId: string | null = null;
 
   if (couponCode && lines.length > 0) {
-    const result = await evaluateCoupon({ code: couponCode, lines, userId, db });
+    const result = await evaluateCoupon({ code: couponCode, lines, userId });
     if (result.ok) {
       applied = result.applied;
       couponId = result.couponId;
@@ -170,9 +169,16 @@ export async function buildCartQuote({
     }
   }
 
+  const quote = computeQuote({ lines, config, coupon: applied, paymentMethod });
+  const overCashLimit = config.codMaxOrder > 0 && quote.total > config.codMaxOrder;
+
   return {
-    quote: computeQuote({ lines, config, coupon: applied, paymentMethod }),
-    skus: usable,
+    quote,
+    codBlocked: !config.codEnabled
+      ? "Cash on delivery isn't available right now. Please pay online."
+      : overCashLimit
+        ? `Cash on delivery is available up to ${formatPrice(config.codMaxOrder)}. Please pay online for this order.`
+        : null,
     lines,
     problems,
     couponError,

@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isReturnEligible } from "@/lib/account";
+import { sendStaffNote } from "@/lib/order-emails";
+import { OrderError, lockOrder } from "@/lib/orders";
 import { returnRequestSchema as bodySchema } from "@/lib/account-schemas";
 
 /** Raise a return request for part or all of a delivered order. */
@@ -22,58 +24,65 @@ export async function POST(req: NextRequest) {
 
   const userId = session.user.id;
 
-  const order = await prisma.order.findFirst({
-    where: { id: data.orderId, userId },
-    include: { items: true, returns: { select: { id: true } } },
-  });
+  try {
+    const request = await prisma.$transaction(async (tx) => {
+      // Locked, so two submits of the same form can't both pass the
+      // "one return per order" check.
+      const order = await lockOrder(tx, { id: data.orderId });
+      if (!order || order.userId !== userId) throw new OrderError("Order not found.", 404);
 
-  if (!order) {
-    return NextResponse.json({ error: "Order not found." }, { status: 404 });
-  }
-
-  if (!isReturnEligible(order, order.returns.length > 0)) {
-    return NextResponse.json(
-      {
-        error:
-          order.returns.length > 0
+      const returns = await tx.returnRequest.findMany({
+        where: { orderId: order.id },
+        select: { status: true },
+      });
+      if (!isReturnEligible(order, returns)) {
+        throw new OrderError(
+          returns.some((r) => r.status !== "CANCELLED")
             ? "This order already has a return request."
-            : "This order is outside the return window.",
-      },
-      { status: 409 }
+            : "This order is outside the return window."
+        );
+      }
+
+      // Every line must belong to this order, and you can't return more than you
+      // received — both are checked here; the form is only a convenience.
+      const byId = new Map(order.items.map((item) => [item.id, item]));
+      for (const line of data.items) {
+        const item = byId.get(line.orderItemId);
+        if (!item) throw new OrderError("That item isn't part of this order.", 400);
+        if (line.quantity > item.quantity - item.cancelledQty) {
+          throw new OrderError("You can't return more units than you received.", 400);
+        }
+      }
+
+      return tx.returnRequest.create({
+        data: {
+          orderId: order.id,
+          userId,
+          reason: data.reason,
+          comment: data.comment?.trim() ? data.comment.trim() : null,
+          items: {
+            create: data.items.map((line) => ({
+              orderItemId: line.orderItemId,
+              quantity: line.quantity,
+            })),
+          },
+        },
+        select: { id: true, status: true },
+      });
+    });
+
+    after(() =>
+      sendStaffNote(data.orderId, "A customer asked for a return", [
+        `Reason: ${data.reason}.`,
+        data.comment,
+      ])
     );
-  }
-
-  // Every line must belong to this order, and you can't return more than you
-  // bought — both are checked server-side; the form is only a convenience.
-  const byId = new Map(order.items.map((item) => [item.id, item]));
-  for (const line of data.items) {
-    const item = byId.get(line.orderItemId);
-    if (!item) {
-      return NextResponse.json({ error: "That item isn't part of this order." }, { status: 400 });
+    return NextResponse.json({ request }, { status: 201 });
+  } catch (err) {
+    if (err instanceof OrderError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
     }
-    if (line.quantity > item.quantity) {
-      return NextResponse.json(
-        { error: "You can't return more units than you ordered." },
-        { status: 400 }
-      );
-    }
+    console.error("Create return error:", err);
+    return NextResponse.json({ error: "Could not raise this return." }, { status: 500 });
   }
-
-  const request = await prisma.returnRequest.create({
-    data: {
-      orderId: order.id,
-      userId,
-      reason: data.reason,
-      comment: data.comment?.trim() ? data.comment.trim() : null,
-      items: {
-        create: data.items.map((line) => ({
-          orderItemId: line.orderItemId,
-          quantity: line.quantity,
-        })),
-      },
-    },
-    select: { id: true, status: true },
-  });
-
-  return NextResponse.json({ request }, { status: 201 });
 }

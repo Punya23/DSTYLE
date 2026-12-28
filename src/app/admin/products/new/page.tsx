@@ -30,6 +30,7 @@ export default async function NewProductPage() {
           description: "",
           collectionId: "",
           basePrice: "",
+          mrp: "",
           tags: "",
           isVisible: true,
           isFeatured: false,

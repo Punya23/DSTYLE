@@ -18,6 +18,8 @@ export const COMPANY = {
   name: "Dstyle",
   /** Registered entity on the invoice and in the merchant agreement. */
   legalName: "Dstyle Couture",
+  /** GST registration number. Printed on invoices once filled in. */
+  gstin: "",
   address: {
     line1: "Dstyle Atelier",
     line2: "Linking Road, Bandra West",

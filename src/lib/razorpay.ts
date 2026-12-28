@@ -38,13 +38,6 @@ export function getRazorpay(): Razorpay {
   return _razorpay;
 }
 
-/** @deprecated Use getRazorpay() instead */
-export const razorpay = new Proxy({} as Razorpay, {
-  get(_target, prop) {
-    return (getRazorpay() as unknown as Record<string | symbol, unknown>)[prop];
-  },
-});
-
 /**
  * Verify the signature returned by the Razorpay Checkout `handler` on the
  * client. Razorpay signs `${order_id}|${payment_id}` with the API key secret.
@@ -95,6 +88,3 @@ function safeEqual(a: string, b: string): boolean {
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
 }
-
-// Backwards-compatible alias (previous name).
-export const verifyRazorpaySignature = verifyPaymentSignature;

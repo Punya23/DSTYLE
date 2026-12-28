@@ -16,21 +16,23 @@ export async function verifyOtpAndGetUser(phone: string, otp: string) {
     return { ok: false as const, error: "OTP expired or not found" };
   }
 
-  if (record.attempts >= 5) {
-    await prisma.otpToken.delete({ where: { id: record.id } });
-    return { ok: false as const, error: "Too many failed attempts" };
-  }
+  // Count the attempt before looking at the code, in one conditional write, so
+  // guesses sent in parallel can't all slip in under the cap.
+  const { count } = await prisma.otpToken.updateMany({
+    where: { id: record.id, attempts: { lt: 5 } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (count === 0) return { ok: false as const, error: "Too many failed attempts" };
 
   const inputHash = crypto.createHash("sha256").update(otp).digest("hex");
-  if (inputHash !== record.otpHash) {
-    await prisma.otpToken.update({
-      where: { id: record.id },
-      data: { attempts: { increment: 1 } },
-    });
-    return { ok: false as const, error: "Invalid OTP" };
-  }
+  if (inputHash !== record.otpHash) return { ok: false as const, error: "Invalid OTP" };
 
-  await prisma.otpToken.delete({ where: { id: record.id } });
+  // Expired rather than deleted: the row still counts towards the send limit.
+  const used = await prisma.otpToken.updateMany({
+    where: { id: record.id, expiresAt: { gte: new Date() } },
+    data: { expiresAt: new Date() },
+  });
+  if (used.count === 0) return { ok: false as const, error: "OTP expired or not found" };
 
   const user = await prisma.user.upsert({
     where: { phone },

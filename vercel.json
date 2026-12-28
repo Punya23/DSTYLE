@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "order-upkeep": {
+      "schedule": "7 * * * *",
+      "path": "/api/cron/orders",
+      "requestMethod": "POST"
+    }
+  }
+}

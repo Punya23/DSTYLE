@@ -2,9 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, variantLabel } from "@/lib/utils";
 import {
-  ORDER_STATUS_LABELS,
+  orderStatusLabel,
   ORDER_STATUS_VARIANT,
   formatDate,
   orderRef,
@@ -65,7 +65,7 @@ export default async function OrdersPage() {
                 </div>
                 <div className="text-right">
                   <Badge variant={ORDER_STATUS_VARIANT[order.status]}>
-                    {ORDER_STATUS_LABELS[order.status]}
+                    {orderStatusLabel(order.status, order.paymentMethod)}
                   </Badge>
                   <p className="mt-1 text-[13px] font-sans font-medium text-black">
                     {formatPrice(Number(order.totalAmount))}
@@ -94,7 +94,7 @@ export default async function OrdersPage() {
                         {item.sku.product.name}
                       </p>
                       <p className="text-[11px] font-sans text-[#888888]">
-                        Size {item.sku.size} · Qty {item.quantity}
+                        Size {variantLabel(item.sku)} · Qty {item.quantity}
                       </p>
                       <p className="mt-0.5 text-[12px] font-sans text-black">
                         {formatPrice(Number(item.priceSnap) * item.quantity)}

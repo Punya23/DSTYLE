@@ -1,4 +1,5 @@
 import type { OrderStatus, ReturnStatus } from "@/generated/prisma/client";
+import { POLICY_TERMS } from "@/lib/company";
 
 /* -------------------------------------------------------------------------- */
 /* Labels                                                                     */
@@ -13,6 +14,77 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   CANCELLED: "Cancelled",
   REFUNDED: "Refunded",
 };
+
+/** Stored on `Order.paymentMethod` for cash-on-delivery orders. */
+export const COD = "COD";
+
+/**
+ * A cash order sits in PAID (the "confirmed, stock taken" state) from the moment
+ * it is placed, but no money has changed hands — so it must never read "Paid".
+ */
+export function orderStatusLabel(status: OrderStatus, paymentMethod?: string | null): string {
+  return status === "PAID" && paymentMethod === COD ? "Confirmed" : ORDER_STATUS_LABELS[status];
+}
+
+/** How an order was, or will be, paid for. */
+export function paymentLabel(order: {
+  status: OrderStatus;
+  paymentMethod: string | null;
+  razorpayPaymentId: string | null;
+}): string {
+  if (order.paymentMethod === COD) {
+    return order.status === "DELIVERED" || order.status === "REFUNDED"
+      ? "Paid in cash on delivery"
+      : "Cash on delivery";
+  }
+  if (!order.razorpayPaymentId && !order.paymentMethod) return "Not paid";
+  return order.paymentMethod && order.paymentMethod !== "Online"
+    ? `Paid online (${order.paymentMethod})`
+    : "Paid online";
+}
+
+/**
+ * The only moves staff can make by hand. Anything else is refused, because each
+ * one used to corrupt stock or money: PENDING to PAID sold a piece without taking
+ * it from stock, and reviving a cancelled order shipped units already put back.
+ *
+ * PENDING becomes PAID only through a verified payment, and DELIVERED becomes
+ * REFUNDED only through a return. The single steps back are for a mis-click.
+ */
+export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["CANCELLED"],
+  PAID: ["PACKED", "SHIPPED", "CANCELLED"],
+  PACKED: ["SHIPPED", "PAID", "CANCELLED"],
+  SHIPPED: ["DELIVERED", "PACKED", "CANCELLED"],
+  DELIVERED: ["SHIPPED"],
+  CANCELLED: [],
+  REFUNDED: [],
+};
+
+/** Staff moves on a return. CANCELLED belongs to the customer. */
+export const RETURN_TRANSITIONS: Record<ReturnStatus, ReturnStatus[]> = {
+  REQUESTED: ["APPROVED", "REJECTED"],
+  APPROVED: ["PICKED_UP", "RECEIVED", "REJECTED"],
+  PICKED_UP: ["RECEIVED"],
+  RECEIVED: ["REFUNDED", "REJECTED"],
+  REFUNDED: [],
+  REJECTED: [],
+  CANCELLED: [],
+};
+
+/**
+ * Published promise: free cancellation within 24 hours, as long as the parcel
+ * has not left. An order still waiting for payment can be dropped at any time.
+ */
+export function isCustomerCancellable(
+  order: { status: OrderStatus; createdAt: Date | string },
+  now: Date = new Date()
+): boolean {
+  if (order.status === "PENDING") return true;
+  if (order.status !== "PAID" && order.status !== "PACKED") return false;
+  const age = now.getTime() - new Date(order.createdAt).getTime();
+  return age <= POLICY_TERMS.cancellationHours * 60 * 60 * 1000;
+}
 
 export type BadgeVariant = "default" | "sand" | "outline" | "red";
 
@@ -55,6 +127,13 @@ export const RETURN_REASONS = [
   "Changed my mind",
   "Other",
 ] as const;
+
+/** Reasons that are on us, so the delivery charge goes back too (see the policy). */
+export const OUR_FAULT_REASONS: readonly string[] = [
+  "Not as described",
+  "Damaged or defective",
+  "Wrong item delivered",
+];
 
 /* -------------------------------------------------------------------------- */
 /* Invoices                                                                   */
@@ -109,7 +188,8 @@ export function returnWindowClosesAt(order: {
 
 /**
  * A return can be raised only on a delivered order, inside the window, and
- * only once — an existing open/settled request blocks a second one.
+ * only once: an open or settled request blocks a second one. One the customer
+ * withdrew does not, or a mis-tap would cost them the return.
  */
 export function isReturnEligible(
   order: {
@@ -117,10 +197,10 @@ export function isReturnEligible(
     deliveredAt: Date | string | null;
     updatedAt: Date | string;
   },
-  hasExistingReturn: boolean,
+  returns: { status: ReturnStatus }[],
   now: Date = new Date()
 ): boolean {
-  if (order.status !== "DELIVERED" || hasExistingReturn) return false;
+  if (order.status !== "DELIVERED" || returns.some((r) => r.status !== "CANCELLED")) return false;
   const closes = returnWindowClosesAt(order);
   return closes !== null && now.getTime() <= closes.getTime();
 }
@@ -144,7 +224,7 @@ export const TRACKING_STEPS: OrderStatus[] = [
 ];
 
 const STEP_COPY: Record<OrderStatus, string> = {
-  PENDING: "Order placed — awaiting payment confirmation.",
+  PENDING: "Order placed. Waiting for payment.",
   PAID: "Payment received. Your order is confirmed.",
   PACKED: "Your pieces are packed and ready to dispatch.",
   SHIPPED: "Handed to the courier and on its way.",
@@ -169,6 +249,7 @@ export interface TimelineOrder {
   shippedAt: Date | string | null;
   deliveredAt: Date | string | null;
   cancelledAt: Date | string | null;
+  paymentMethod?: string | null;
 }
 
 export interface TimelineEvent {
@@ -210,10 +291,11 @@ export function buildTimeline(order: TimelineOrder, events: TimelineEvent[] = []
         firstEventAt.has(status) || Boolean(fallback[status]) || status === "PENDING"
       : currentIndex >= 0 && index <= currentIndex;
 
+    const cash = status === "PAID" && order.paymentMethod === COD;
     return {
       status,
-      label: ORDER_STATUS_LABELS[status],
-      description: STEP_COPY[status],
+      label: orderStatusLabel(status, order.paymentMethod),
+      description: cash ? "Order confirmed. Pay the courier in cash." : STEP_COPY[status],
       at: firstEventAt.get(status) ?? fallback[status] ?? null,
       reached,
       current: !terminal && index === currentIndex,
@@ -241,9 +323,13 @@ export function buildTimeline(order: TimelineOrder, events: TimelineEvent[] = []
 /* Formatting                                                                 */
 /* -------------------------------------------------------------------------- */
 
+/** Servers run in UTC; without this every order time shows five and a half hours early. */
+export const STORE_TIME_ZONE = "Asia/Kolkata";
+
 export function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
   return new Date(value).toLocaleDateString("en-IN", {
+    timeZone: STORE_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -253,6 +339,7 @@ export function formatDate(value: Date | string | null | undefined): string {
 export function formatDateTime(value: Date | string | null | undefined): string {
   if (!value) return "—";
   return new Date(value).toLocaleString("en-IN", {
+    timeZone: STORE_TIME_ZONE,
     day: "numeric",
     month: "short",
     year: "numeric",

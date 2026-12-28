@@ -2,17 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ORDER_TRANSITIONS, orderStatusLabel } from "@/lib/account";
 import type { OrderStatus } from "@/types";
-
-const ALL_STATUSES: OrderStatus[] = [
-  "PENDING",
-  "PAID",
-  "PACKED",
-  "SHIPPED",
-  "DELIVERED",
-  "CANCELLED",
-  "REFUNDED",
-];
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
   PENDING: "text-yellow-700 bg-yellow-50",
@@ -24,60 +15,71 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   REFUNDED: "text-red-700 bg-red-50",
 };
 
+/** Moves an order along. Offers only the steps the server would accept. */
 export function OrderStatusSelect({
   orderId,
   currentStatus,
+  paymentMethod,
 }: {
   orderId: string;
   currentStatus: OrderStatus;
+  paymentMethod: string | null;
 }) {
   const router = useRouter();
-  const [status, setStatus] = useState(currentStatus);
   const [isPending, startTransition] = useTransition();
-  const [saved, setSaved] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const handleChange = async (newStatus: OrderStatus) => {
-    setStatus(newStatus);
+  const change = (status: OrderStatus) => {
+    if (
+      status === "CANCELLED" &&
+      !window.confirm(
+        "Cancel this order? Its pieces go back on sale and anything paid online is refunded. This cannot be undone."
+      )
+    ) {
+      return;
+    }
+    setMessage(null);
     startTransition(async () => {
-      const res = await fetch(`/api/admin/orders/${orderId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (!res.ok) {
-        setFailed(true);
-        setStatus(currentStatus);
-        setTimeout(() => setFailed(false), 2500);
-        return;
+      try {
+        const res = await fetch(`/api/admin/orders/${orderId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        const json = await res.json().catch(() => ({}));
+        setMessage({ ok: res.ok, text: res.ok ? "Saved" : (json.error ?? "Could not save.") });
+      } catch {
+        setMessage({ ok: false, text: "Could not save. Check your connection." });
       }
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      // On failure too: someone else probably moved it, so show where it is now.
       router.refresh();
     });
   };
 
+  const next = ORDER_TRANSITIONS[currentStatus];
+
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <select
-        value={status}
-        onChange={(e) => handleChange(e.target.value as OrderStatus)}
-        disabled={isPending}
-        className={`text-[10px] font-sans font-medium tracking-widest uppercase border-0 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-black cursor-pointer transition-colors disabled:opacity-60 ${
-          STATUS_COLORS[status]
-        }`}
+        aria-label="Order status"
+        value={currentStatus}
+        onChange={(e) => change(e.target.value as OrderStatus)}
+        disabled={isPending || next.length === 0}
+        className={`text-[10px] font-sans font-medium tracking-widest uppercase border-0 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-black cursor-pointer transition-colors disabled:cursor-default disabled:opacity-60 ${STATUS_COLORS[currentStatus]}`}
       >
-        {ALL_STATUSES.map((s) => (
+        {[currentStatus, ...next].map((s) => (
           <option key={s} value={s}>
-            {s}
+            {orderStatusLabel(s, paymentMethod)}
           </option>
         ))}
       </select>
-      {saved && (
-        <span className="text-[10px] font-sans text-green-600">Saved</span>
-      )}
-      {failed && (
-        <span className="text-[10px] font-sans text-red-600">Failed</span>
+      {message && (
+        <span
+          role="status"
+          className={`max-w-[220px] text-[10px] font-sans ${message.ok ? "text-green-700" : "text-red-700"}`}
+        >
+          {message.text}
+        </span>
       )}
     </div>
   );

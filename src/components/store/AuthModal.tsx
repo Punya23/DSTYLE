@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { signIn, getProviders } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X, Mail, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { useAuthModal } from "@/store/auth-modal";
 import { Input } from "@/components/ui/input";
@@ -69,7 +69,9 @@ export function AuthModal() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
 
-  const destination = callbackUrl ?? "/account";
+  // Someone signing in from a product or their bag stays where they were.
+  const pathname = usePathname();
+  const destination = callbackUrl ?? (pathname === "/" ? "/account" : pathname);
 
   // Anything the user's own actions produce wins over the URL flag, so the
   // "email verified" banner disappears the moment they submit something.
@@ -322,6 +324,9 @@ export function AuthModal() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.98 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={COPY[mode].title}
               className="pointer-events-auto relative my-auto w-full max-w-[420px] bg-brand-ivory shadow-[0_40px_120px_rgba(0,0,0,0.35)]"
             >
               <button

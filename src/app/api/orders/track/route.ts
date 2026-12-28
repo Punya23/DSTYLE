@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ORDER_STATUS_LABELS, buildTimeline, orderRef } from "@/lib/account";
+import { orderStatusLabel, buildTimeline, orderRef } from "@/lib/account";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { trackOrderSchema as bodySchema } from "@/lib/account-schemas";
 
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     order: {
       reference: orderRef(order.id),
       status: order.status,
-      statusLabel: ORDER_STATUS_LABELS[order.status],
+      statusLabel: orderStatusLabel(order.status, order.paymentMethod),
       placedAt: order.createdAt,
       itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
       carrier: order.carrier,

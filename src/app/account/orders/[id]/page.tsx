@@ -2,20 +2,25 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, variantLabel } from "@/lib/utils";
+import { POLICY_TERMS } from "@/lib/company";
 import {
-  ORDER_STATUS_LABELS,
+  orderStatusLabel,
   ORDER_STATUS_VARIANT,
   RETURN_STATUS_LABELS,
   RETURN_STATUS_VARIANT,
   buildTimeline,
   formatDate,
   hasInvoice,
+  isCustomerCancellable,
   isReturnEligible,
   orderRef,
+  paymentLabel,
   returnWindowClosesAt,
 } from "@/lib/account";
 import { Badge } from "@/components/ui/badge";
+import { CancelButton } from "@/components/account/CancelButton";
+import { OrderBill } from "@/components/account/OrderBill";
 import { OrderTimeline } from "@/components/account/OrderTimeline";
 
 export const metadata = { title: "Order · Dstyle" };
@@ -37,6 +42,7 @@ export default async function OrderDetailPage({
       address: true,
       events: { orderBy: { createdAt: "asc" } },
       returns: { orderBy: { createdAt: "desc" } },
+      refunds: { orderBy: { createdAt: "asc" } },
       items: {
         include: {
           sku: {
@@ -59,13 +65,10 @@ export default async function OrderDetailPage({
   if (!order) notFound();
 
   const timeline = buildTimeline(order, order.events);
-  const openReturn = order.returns[0] ?? null;
-  const canReturn = isReturnEligible(order, order.returns.length > 0);
+  const openReturn = order.returns.find((r) => r.status !== "CANCELLED") ?? null;
+  const canReturn = isReturnEligible(order, order.returns);
   const returnCloses = returnWindowClosesAt(order);
-  const subtotal = order.items.reduce(
-    (sum, item) => sum + Number(item.priceSnap) * item.quantity,
-    0
-  );
+  const refunded = order.refunds.reduce((sum, r) => sum + Number(r.amount), 0);
 
   return (
     <div className="space-y-10">
@@ -85,7 +88,7 @@ export default async function OrderDetailPage({
           </p>
         </div>
         <Badge variant={ORDER_STATUS_VARIANT[order.status]}>
-          {ORDER_STATUS_LABELS[order.status]}
+          {orderStatusLabel(order.status, order.paymentMethod)}
         </Badge>
       </div>
 
@@ -154,12 +157,18 @@ export default async function OrderDetailPage({
                   {item.sku.product.name}
                 </Link>
                 <p className="text-[11px] font-sans text-[#888888]">
-                  Size {item.sku.size}
+                  Size {variantLabel(item.sku)}
                   {item.sku.color ? ` · ${item.sku.color}` : ""} · Qty {item.quantity}
                 </p>
                 <p className="mt-0.5 text-[12px] font-sans text-black">
                   {formatPrice(Number(item.priceSnap) * item.quantity)}
                 </p>
+                {item.cancelledQty > 0 && (
+                  <p className="mt-0.5 text-[11px] font-sans text-brand-wine">
+                    Sold out before we could send {item.cancelledQty === item.quantity ? "it" : `${item.cancelledQty}`}.
+                    Refunded.
+                  </p>
+                )}
                 {order.status === "DELIVERED" && (
                   <Link
                     href="/account/reviews"
@@ -173,15 +182,8 @@ export default async function OrderDetailPage({
           ))}
         </div>
 
-        <div className="mt-6 space-y-1.5 border-t border-brand-ivory-deep pt-4 text-[12px] font-sans">
-          <div className="flex justify-between text-[#666666]">
-            <span>Subtotal</span>
-            <span>{formatPrice(subtotal)}</span>
-          </div>
-          <div className="flex justify-between font-medium text-black">
-            <span>Total paid</span>
-            <span>{formatPrice(Number(order.totalAmount))}</span>
-          </div>
+        <div className="mt-6 border-t border-brand-ivory-deep pt-4">
+          <OrderBill order={order} refunded={refunded} />
         </div>
       </section>
 
@@ -213,8 +215,16 @@ export default async function OrderDetailPage({
             Payment
           </h3>
           <p className="text-[12px] font-sans text-[#666666]">
-            {order.paymentMethod ? `Paid via ${order.paymentMethod}` : "Payment pending"}
+            {paymentLabel(order)}
           </p>
+          {order.refunds.map((refund) => (
+            <p key={refund.id} className="mt-1 text-[12px] font-sans text-[#666666]">
+              Refund of {formatPrice(Number(refund.amount))}:{" "}
+              {refund.status === "PROCESSED"
+                ? `sent. Banks take ${POLICY_TERMS.refundWindow}.`
+                : "in progress."}
+            </p>
+          ))}
           {order.razorpayPaymentId && (
             <p className="mt-1 font-mono text-[11px] text-[#999999]">
               {order.razorpayPaymentId}
@@ -230,6 +240,29 @@ export default async function OrderDetailPage({
           )}
         </section>
       </div>
+
+      {isCustomerCancellable(order) && (
+        <section className="border border-brand-ivory-deep bg-white p-6">
+          <h3 className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+            Changed your mind?
+          </h3>
+          <p className="mb-2 text-[12px] font-sans text-[#666666]">
+            {order.status === "PENDING"
+              ? "This order has not been paid for."
+              : `You can cancel free of charge within ${POLICY_TERMS.cancellationHours} hours of ordering, as long as it has not been dispatched.`}
+          </p>
+          <CancelButton
+            endpoint={`/api/account/orders/${order.id}/cancel`}
+            method="POST"
+            label="Cancel order"
+            question={
+              order.razorpayPaymentId
+                ? "Cancel this order and refund your payment?"
+                : "Cancel this order?"
+            }
+          />
+        </section>
+      )}
 
       {/* Returns */}
       <section className="border border-brand-ivory-deep bg-white p-6">

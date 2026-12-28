@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { getStoreConfig, updateStoreConfig } from "@/lib/settings";
+import { readStoreConfig, updateStoreConfig } from "@/lib/settings";
 import { storeSettingsSchema } from "@/lib/account-schemas";
 
 /**
@@ -22,7 +22,7 @@ export async function GET() {
   if (!isAdmin(session?.user?.role)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
-  return NextResponse.json({ settings: await getStoreConfig() });
+  return NextResponse.json({ settings: await readStoreConfig() });
 }
 
 export async function PATCH(req: NextRequest) {

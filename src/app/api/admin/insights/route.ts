@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { groqConfigured, groqJSON } from "@/lib/groq";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { PAID, revenueByDay, topSellers } from "@/lib/sales-stats";
 import type { OrderStatus } from "@/types";
 
 /**
@@ -18,8 +19,6 @@ import type { OrderStatus } from "@/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PAID: OrderStatus[] = ["PAID", "PACKED", "SHIPPED", "DELIVERED"];
-
 type Tone = "good" | "watch" | "action";
 type Insight = { title: string; detail: string; tone: Tone };
 type Brief = { headline: string; insights: Insight[]; recommendations: string[] };
@@ -27,13 +26,6 @@ type Brief = { headline: string; insights: Insight[]; recommendations: string[] 
 const DAYS = 14;
 
 async function gatherMetrics() {
-  const now = new Date();
-  const startThis = new Date(now);
-  startThis.setHours(0, 0, 0, 0);
-  startThis.setDate(startThis.getDate() - (DAYS - 1));
-  const startPrev = new Date(startThis);
-  startPrev.setDate(startPrev.getDate() - DAYS);
-
   const [
     products,
     collections,
@@ -41,8 +33,8 @@ async function gatherMetrics() {
     outOfStock,
     statusGroups,
     paidAgg,
-    windowOrders,
-    orderItems,
+    daily,
+    bestSellers,
     pendingCount,
   ] = await Promise.all([
     prisma.product.findMany({
@@ -54,13 +46,8 @@ async function gatherMetrics() {
     prisma.sKU.count({ where: { stock: { lte: 0 } } }),
     prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.order.aggregate({ where: { status: { in: PAID } }, _sum: { totalAmount: true } }),
-    prisma.order.findMany({
-      where: { status: { in: PAID }, createdAt: { gte: startPrev } },
-      select: { createdAt: true, totalAmount: true },
-    }),
-    prisma.orderItem.findMany({
-      select: { quantity: true, sku: { select: { product: { select: { name: true } } } } },
-    }),
+    revenueByDay(DAYS * 2),
+    topSellers(5),
     prisma.order.count({ where: { status: "PENDING" } }),
   ]);
 
@@ -75,24 +62,10 @@ async function gatherMetrics() {
   }
 
   // Revenue: this 14d window vs previous 14d
-  let revThis = 0;
-  let revPrev = 0;
-  for (const o of windowOrders) {
-    const amt = Number(o.totalAmount);
-    if (new Date(o.createdAt) >= startThis) revThis += amt;
-    else revPrev += amt;
-  }
-
-  // Top sellers by units
-  const units = new Map<string, number>();
-  for (const it of orderItems) {
-    const name = it.sku.product.name;
-    units.set(name, (units.get(name) ?? 0) + it.quantity);
-  }
-  const topSellers = [...units.entries()]
-    .map(([name, qty]) => ({ name, qty }))
-    .sort((a, b) => b.qty - a.qty)
-    .slice(0, 5);
+  const sum = (rows: { revenue: number }[]) => rows.reduce((total, r) => total + r.revenue, 0);
+  const revPrev = sum(daily.slice(0, DAYS));
+  const revThis = sum(daily.slice(DAYS));
+  const topSellers5 = bestSellers.map(({ label, value }) => ({ name: label, qty: value }));
 
   const statusCount = new Map(statusGroups.map((g) => [g.status as OrderStatus, g._count._all]));
   const totalOrders = statusGroups.reduce((s, g) => s + g._count._all, 0);
@@ -118,7 +91,7 @@ async function gatherMetrics() {
     revenuePrev14: revPrev,
     revenueTrendPct:
       revPrev > 0 ? Math.round(((revThis - revPrev) / revPrev) * 100) : revThis > 0 ? 100 : 0,
-    topSellers,
+    topSellers: topSellers5,
   };
 }
 

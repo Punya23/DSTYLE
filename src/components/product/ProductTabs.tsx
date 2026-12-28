@@ -61,8 +61,8 @@ interface ProductTabsProps {
   shippingFlat: number;
   /** StoreSetting.freeShippingThreshold */
   freeShippingThreshold: number;
-  /** StoreSetting.codFee */
-  codFee: number;
+  /** StoreSetting.codFee, or null when COD is switched off. */
+  codFee: number | null;
   /** RETURN_WINDOW_DAYS — the window the returns endpoint actually enforces. */
   returnWindowDays: number;
   /** Aggregate over the Review table. Null when the piece has no reviews. */
@@ -240,12 +240,14 @@ export function ProductTabs({
                   freeShippingThreshold
                 )}.`}
         </p>
-        <p className="body-copy">
-          <span className="text-brand-ink">Cash on delivery — </span>
-          {codFee > 0
-            ? `available for an extra ${formatPrice(codFee)}.`
-            : "available at no extra charge."}
-        </p>
+        {codFee !== null && (
+          <p className="body-copy">
+            <span className="text-brand-ink">Cash on delivery — </span>
+            {codFee > 0
+              ? `available for an extra ${formatPrice(codFee)}.`
+              : "available at no extra charge."}
+          </p>
+        )}
         <p className="body-copy">
           <span className="text-brand-ink">Returns — </span>
           {`you have ${returnWindowDays} days from delivery to raise a return from your account.`}

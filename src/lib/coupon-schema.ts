@@ -25,8 +25,10 @@ export const couponSchema = z.object({
   perUserLimit: z.number().int().positive().optional().nullable(),
   isActive: z.boolean().default(true),
   firstOrderOnly: z.boolean().default(false),
-  collectionIds: z.array(z.string()).default([]),
-  productIds: z.array(z.string()).default([]),
+  // No default: a caller that leaves the scope out must not turn a coupon for
+  // one collection into a coupon for the whole store.
+  collectionIds: z.array(z.string()).optional(),
+  productIds: z.array(z.string()).optional(),
 });
 
 export type CouponInput = z.infer<typeof couponSchema>;
@@ -72,6 +74,8 @@ export const couponFormSchema = z
     perUserLimit: optionalNumberString("Uses per customer"),
     isActive: z.boolean(),
     firstOrderOnly: z.boolean(),
+    /** Empty means every collection. */
+    collectionIds: z.array(z.string()),
   })
   // The same cross-field rules `validateCouponRules` enforces server-side, but
   // attached to the field that's actually wrong so the message lands there.
@@ -119,8 +123,7 @@ export function couponFormToPayload(form: CouponFormInput) {
     perUserLimit: numberOrNull(form.perUserLimit),
     isActive: form.isActive,
     firstOrderOnly: form.firstOrderOnly,
-    collectionIds: [],
-    productIds: [],
+    collectionIds: form.collectionIds,
   };
 }
 

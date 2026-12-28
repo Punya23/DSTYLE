@@ -2,6 +2,12 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { AdminNav } from "@/components/admin/AdminNav";
 
+/**
+ * Covers every page below. Without it `next build` tries to prerender them, and
+ * their queries run against the database during each deploy.
+ */
+export const dynamic = "force-dynamic";
+
 export default async function AdminLayout({
   children,
 }: {
@@ -16,7 +22,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f4f1ea]">
+    <div className="flex min-h-screen flex-col bg-[#f4f1ea] md:flex-row">
       <AdminNav email={session.user.email} />
       <main className="flex-1 overflow-y-auto min-w-0">{children}</main>
     </div>

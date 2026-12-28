@@ -19,6 +19,12 @@ export const IMAGE_KINDS = [
 
 export const VIDEO_KINDS = ["REEL", "ROTATION_360", "RAMP_WALK", "DETAIL"] as const;
 
+/** Shoppers pick a size and a colour, so two variants with the same pair are one too many. */
+const hasDuplicateVariants = (skus: { size: string; color?: string | null }[]) =>
+  new Set(skus.map((s) => `${s.size}|${s.color ?? ""}`.replace(/\s+/g, "").toLowerCase())).size <
+  skus.length;
+const DUPLICATE_VARIANTS = "Two variants have the same size and colour. Remove or rename one.";
+
 /** Labels for the admin dropdowns and the PDP gallery captions. */
 export const IMAGE_KIND_LABELS: Record<(typeof IMAGE_KINDS)[number], string> = {
   FRONT: "Front",
@@ -44,6 +50,8 @@ export const skuSchema = z.object({
   color: z.string().optional().nullable(),
   price: z.number().positive(),
   stock: z.number().int().min(0),
+  /** What stock was when the form opened. Tells an edit from a stale number. */
+  stockWas: z.number().int().min(0).optional(),
   skuCode: z.string().min(1),
   isActive: z.boolean().default(true),
   lowStockAt: z.number().int().min(0).default(3),
@@ -104,7 +112,8 @@ export const productSchema = z.object({
   .refine((v) => v.mrp == null || v.mrp >= v.basePrice, {
     message: "MRP must be at least the selling price",
     path: ["mrp"],
-  });
+  })
+  .refine((v) => !hasDuplicateVariants(v.skus), { message: DUPLICATE_VARIANTS, path: ["skus"] });
 
 export type ProductInput = z.infer<typeof productSchema>;
 
@@ -135,6 +144,7 @@ export const skuFormSchema = z.object({
   color: z.string(),
   price: requiredPositiveNumberString("Enter a price above zero"),
   stock: z.string(),
+  stockWas: z.number().optional(),
   skuCode: z.string().trim().min(1, "SKU code is required"),
   isActive: z.boolean(),
   lowStockAt: z.string(),
@@ -209,6 +219,7 @@ export const productFormSchema = z
     message: "MRP must be at least the base price",
     path: ["mrp"],
   })
+  .refine((v) => !hasDuplicateVariants(v.skus), { message: DUPLICATE_VARIANTS, path: ["skus"] })
   // Submitting mid-upload would save rows pointing at URLs that don't exist yet.
   .refine((v) => !v.images.some((i) => i.uploading), {
     message: "Please wait for the image uploads to finish.",
@@ -255,7 +266,7 @@ export function productFormToPayload(form: ProductFormInput): ProductInput {
     // `sortOrder` is the on-screen order, so it's derived from the index rather
     // than stored — reordering a row is then just moving it in the array.
     skus: form.skus.map((s, i) => ({
-      ...(s.id ? { id: s.id } : {}),
+      ...(s.id ? { id: s.id, stockWas: s.stockWas } : {}),
       size: s.size,
       color: orNull(s.color),
       price: Number(s.price),

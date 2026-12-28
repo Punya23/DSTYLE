@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Minus, Plus, ShoppingBag, Bookmark, Heart, AlertTriangle } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { useCartQuote } from "@/hooks/use-cart-quote";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, variantLabel } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CouponField, PriceBreakdown } from "@/components/store/PriceBreakdown";
 import type { CartItem } from "@/types";
@@ -134,7 +134,7 @@ export function CartDrawer() {
                             </p>
                           </Link>
                           <p className="text-[11px] font-sans text-[#888888] mt-1 tracking-wide">
-                            Size: {item.size}
+                            Size: {variantLabel(item)}
                             {item.color && ` · ${item.color}`}
                           </p>
 
@@ -228,7 +228,7 @@ export function CartDrawer() {
                                 {item.productName}
                               </p>
                               <p className="text-[11px] font-sans text-[#888888] mt-0.5">
-                                {item.size} · {formatPrice(item.price)}
+                                {variantLabel(item)} · {formatPrice(item.price)}
                               </p>
                               <div className="flex items-center gap-4 mt-1.5">
                                 <button

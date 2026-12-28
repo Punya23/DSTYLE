@@ -20,9 +20,10 @@ export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: str
   const { id } = parsed.data;
 
   // deleteMany (not delete) so the ownership filter is part of the statement —
-  // a review id alone can never delete someone else's review.
+  // a review id alone can never delete someone else's review. One that staff hid
+  // stays, or deleting and posting it again would put it back on the page.
   const { count } = await prisma.review.deleteMany({
-    where: { id, userId: session.user.id },
+    where: { id, userId: session.user.id, isHidden: false },
   });
 
   if (count === 0) {

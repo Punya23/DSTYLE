@@ -1,21 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { ORDER_STATUS_LABELS, ORDER_TRANSITIONS } from "@/lib/account";
 import { auth } from "@/lib/auth";
+import {
+  OrderError,
+  announceDelivery,
+  announceDispatch,
+  cancelOrder,
+  checkPayment,
+  lockOrder,
+} from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 
 const schema = z
   .object({
     status: z
-      .enum([
-        "PENDING",
-        "PAID",
-        "PACKED",
-        "SHIPPED",
-        "DELIVERED",
-        "CANCELLED",
-        "REFUNDED",
-      ])
+      .enum(["PENDING", "PAID", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"])
       .optional(),
     trackingNumber: z.string().trim().max(60).optional(),
     carrier: z.string().trim().max(60).optional(),
@@ -32,12 +33,23 @@ const schema = z
     { message: "Nothing to update" }
   );
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+const isStaff = (role: string | undefined) => role === "ADMIN" || role === "STAFF";
+
+function errorResponse(err: unknown, fallback: string) {
+  if (err instanceof OrderError) {
+    return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof z.ZodError || err instanceof SyntaxError) {
+    const message = err instanceof z.ZodError ? err.issues[0]?.message : null;
+    return NextResponse.json({ error: message ?? "Invalid request" }, { status: 400 });
+  }
+  console.error(`${fallback}:`, err);
+  return NextResponse.json({ error: fallback }, { status: 500 });
+}
+
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
-  if (!session?.user?.role || !["ADMIN", "STAFF"].includes(session.user.role)) {
+  if (!isStaff(session?.user?.role)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
@@ -46,84 +58,95 @@ export async function PATCH(
   try {
     const body = schema.parse(await req.json());
 
-    const existing = await prisma.order.findUnique({
-      where: { id },
-      select: {
-        status: true,
-        shippedAt: true,
-        deliveredAt: true,
-        cancelledAt: true,
-        items: { select: { skuId: true, quantity: true } },
-      },
-    });
-    if (!existing) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    if (body.status === "CANCELLED") {
+      const { refundAmount } = await cancelOrder(id, { role: "staff" }, body.note);
+      return NextResponse.json({ ok: true, refundAmount });
     }
 
-    const data: Prisma.OrderUpdateInput = {};
-    if (body.status) data.status = body.status;
-    if (body.trackingNumber !== undefined) data.trackingNumber = body.trackingNumber || null;
-    if (body.carrier !== undefined) data.carrier = body.carrier || null;
+    const { before, after } = await prisma.$transaction(async (tx) => {
+      const before = await lockOrder(tx, { id });
+      if (!before) throw new OrderError("Order not found", 404);
 
-    // Stamp the milestone timestamps the customer-facing timeline reads from.
-    // Set once only, so re-saving the same status doesn't rewrite history.
-    if (body.status === "SHIPPED" && !existing.shippedAt) data.shippedAt = new Date();
-    if (body.status === "DELIVERED" && !existing.deliveredAt) data.deliveredAt = new Date();
-    if (body.status === "CANCELLED" && !existing.cancelledAt) data.cancelledAt = new Date();
+      const next = body.status && body.status !== before.status ? body.status : null;
+      if (next && !ORDER_TRANSITIONS[before.status].includes(next)) {
+        throw new OrderError(
+          before.status === "PENDING"
+            ? "This order hasn't been paid. Use Check payment to ask Razorpay."
+            : next === "REFUNDED"
+              ? "Refunds are made from the Returns page, or by cancelling the order."
+              : `A ${ORDER_STATUS_LABELS[before.status].toLowerCase()} order can't be marked ${ORDER_STATUS_LABELS[next].toLowerCase()}.`
+        );
+      }
+      if (next === "SHIPPED" && before.status === "DELIVERED") {
+        const returns = await tx.returnRequest.count({ where: { orderId: id } });
+        if (returns > 0) throw new OrderError("This order has a return, so it was delivered.");
+      }
 
-    const statusChanged = Boolean(body.status && body.status !== existing.status);
-    const note = body.note?.trim();
-
-    // Stock was taken when the order was paid, so a cancellation or refund has
-    // to give it back — otherwise inventory silently drains over time. Only
-    // transitions *into* a dead state from a live one restock, so re-saving
-    // CANCELLED on an already-cancelled order can't double-credit stock.
-    const DEAD_STATES = ["CANCELLED", "REFUNDED"] as const;
-    const STOCK_HELD = ["PAID", "PACKED", "SHIPPED", "DELIVERED"] as const;
-    const shouldRestock =
-      statusChanged &&
-      DEAD_STATES.includes(body.status as (typeof DEAD_STATES)[number]) &&
-      STOCK_HELD.includes(existing.status as (typeof STOCK_HELD)[number]);
-
-    const order = await prisma.$transaction(async (tx) => {
-      const updated = await tx.order.update({ where: { id }, data });
-
-      if (shouldRestock) {
-        for (const item of existing.items) {
-          await tx.sKU.update({
-            where: { id: item.skuId },
-            data: { stock: { increment: item.quantity } },
-          });
+      const data: Prisma.OrderUpdateInput = {};
+      if (body.trackingNumber !== undefined) data.trackingNumber = body.trackingNumber || null;
+      if (body.carrier !== undefined) data.carrier = body.carrier || null;
+      if (next) {
+        data.status = next;
+        // The customer's timeline and the return window read these. Stepping
+        // back after a mis-click clears the date it had stamped.
+        if (next === "SHIPPED") {
+          data.shippedAt = before.shippedAt ?? new Date();
+          data.deliveredAt = null;
+        } else {
+          if (next === "PACKED" || next === "PAID") data.shippedAt = null;
+          if (next === "DELIVERED") data.deliveredAt = new Date();
         }
       }
+      await tx.order.update({ where: { id }, data });
 
       // One timeline row per real transition, plus one for any standalone note
       // (e.g. "Held at the hub, delivery retried tomorrow").
-      if (statusChanged || note) {
+      if (next || body.note) {
         await tx.orderEvent.create({
           data: {
             orderId: id,
-            status: body.status ?? existing.status,
-            message:
-              note ||
-              (shouldRestock ? "Stock returned to inventory." : null),
-            location: body.location?.trim() || null,
+            status: next ?? before.status,
+            message: body.note || null,
+            location: body.location || null,
           },
         });
       }
-
-      return updated;
+      return { before, after: (await lockOrder(tx, { id }))! };
     });
 
-    return NextResponse.json({ order });
+    const shippedNow = after.status === "SHIPPED" && (before.status === "PAID" || before.status === "PACKED");
+    const trackingAdded =
+      after.status === "SHIPPED" &&
+      Boolean(after.trackingNumber) &&
+      after.trackingNumber !== before.trackingNumber;
+    if (shippedNow || trackingAdded) announceDispatch(after);
+    if (after.status === "DELIVERED" && before.status === "SHIPPED") announceDelivery(after);
+
+    return NextResponse.json({ ok: true, status: after.status });
   } catch (err) {
-    if (err instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: err.issues[0]?.message ?? "Invalid request" },
-        { status: 400 }
-      );
-    }
-    console.error("Update order error:", err);
-    return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+    return errorResponse(err, "Failed to update order");
+  }
+}
+
+/** "Check payment": ask Razorpay whether an unpaid order was paid after all. */
+export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await auth();
+  if (!isStaff(session?.user?.role)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  try {
+    const result = await checkPayment(id);
+    return NextResponse.json({
+      paid: Boolean(result),
+      message: !result
+        ? "Razorpay has no payment for this order."
+        : result.ok
+          ? "Payment found. The order is confirmed."
+          : result.notice,
+    });
+  } catch (err) {
+    return errorResponse(err, "Could not reach Razorpay. Please try again.");
   }
 }

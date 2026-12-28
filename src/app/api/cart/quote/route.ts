@@ -41,14 +41,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { quote, problems, couponError } = await buildCartQuote({
+    const { quote, problems, couponError, codBlocked } = await buildCartQuote({
       items: body.items,
       couponCode: body.couponCode ?? null,
       userId: session?.user?.id ?? null,
       paymentMethod: body.paymentMethod ?? "razorpay",
     });
 
-    return NextResponse.json({ quote, problems, couponError });
+    return NextResponse.json({ quote, problems, couponError, codBlocked });
   } catch (err) {
     console.error("Cart quote error:", err);
     return NextResponse.json({ error: "Could not price your bag." }, { status: 500 });

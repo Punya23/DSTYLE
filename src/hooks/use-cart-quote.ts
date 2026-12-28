@@ -28,6 +28,8 @@ export interface UseCartQuoteResult {
   loading: boolean;
   /** Set when the applied coupon was rejected. */
   couponError: string | null;
+  /** Why this bag can't be paid for in cash, or null. */
+  codBlocked: string | null;
   problems: StockProblem[];
   /** True once the server has priced this exact bag. */
   settled: boolean;
@@ -40,6 +42,7 @@ interface ServerQuote {
   quote: Quote;
   problems: StockProblem[];
   couponError: string | null;
+  codBlocked: string | null;
 }
 
 /** Optimistic totals from local data alone. */
@@ -109,6 +112,7 @@ export function useCartQuote(
           quote: data.quote as Quote,
           problems: (data.problems ?? []) as StockProblem[],
           couponError: (data.couponError ?? null) as string | null,
+          codBlocked: (data.codBlocked ?? null) as string | null,
         });
       })
       .catch(() => {
@@ -129,6 +133,7 @@ export function useCartQuote(
     quote: fresh?.quote ?? estimate,
     loading,
     couponError: fresh?.couponError ?? null,
+    codBlocked: fresh?.codBlocked ?? null,
     problems: fresh?.problems ?? [],
     settled: fresh !== null || items.length === 0,
     refresh,

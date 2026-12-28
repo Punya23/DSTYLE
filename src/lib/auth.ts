@@ -192,6 +192,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const u = user as { id?: string; role?: Role };
         if (u.id) token.id = u.id;
         if (u.role) token.role = u.role;
+        token.signedInAt = Date.now();
       } else if (token.id && needsRoleRefresh(token)) {
         // A JWT session has nothing server-side to revoke: the role baked in at
         // sign-in is what proxy.ts, the admin layout and every /api/admin
@@ -212,13 +213,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         try {
           const fresh = await prisma.user.findUnique({
             where: { id: token.id as string },
-            select: { role: true },
+            select: { role: true, passwordChangedAt: true },
           });
           // A missing row means the account was deleted, which is the strongest
           // revocation there is — end the session rather than let a deleted
           // admin keep the role their cookie still carries. Returning null
           // makes @auth/core clear the session cookie.
           if (!fresh) return null;
+          // A changed password ends every session opened before it. Someone who
+          // resets theirs because the account was broken into has to be able to
+          // get the intruder out. (`iat` is no use here: it is renewed on every
+          // session read.)
+          if ((fresh.passwordChangedAt?.getTime() ?? 0) > Number(token.signedInAt ?? 0)) return null;
           token.role = fresh.role;
           token.roleCheckedAt = Date.now();
         } catch (err) {

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyWebhookSignature } from "@/lib/razorpay";
-import { confirmPaidOrder } from "@/lib/orders";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { applyPayment } from "@/lib/orders";
+import { settleRefund } from "@/lib/refunds";
 
 /**
  * Only the fields this handler acts on. The signature check above is the real
  * gate — this schema exists so a shape change on Razorpay's side surfaces as a
- * clean 400 rather than an `undefined` reaching `confirmPaidOrder`.
+ * clean 400 rather than an `undefined` reaching `applyPayment`.
  */
 const payloadSchema = z.object({
   event: z.string(),
@@ -24,6 +24,7 @@ const payloadSchema = z.object({
             .optional(),
         })
         .optional(),
+      refund: z.object({ entity: z.object({ id: z.string().min(1) }) }).optional(),
     })
     .optional(),
 });
@@ -34,8 +35,9 @@ const payloadSchema = z.object({
  * This backs up the client verify route in case the browser closes before the
  * `handler` fires.
  *
- * Configure in the Razorpay dashboard: URL `/api/payment/webhook`, event
- * `payment.captured`, secret = RAZORPAY_WEBHOOK_SECRET.
+ * Configure in the Razorpay dashboard: URL `/api/payment/webhook`, events
+ * `payment.captured`, `refund.processed` and `refund.failed`, secret =
+ * RAZORPAY_WEBHOOK_SECRET.
  */
 export async function POST(req: NextRequest) {
   const rawBody = await req.text();
@@ -58,39 +60,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  if (parsed.data.event === "payment.captured") {
-    const entity = parsed.data.payload?.payment?.entity;
-    if (entity) {
-      try {
-        const { order, firstConfirm } = await confirmPaidOrder(
-          entity.order_id,
-          entity.id,
-          entity.method
-        );
+  const { event, payload } = parsed.data;
+  const payment = payload?.payment?.entity;
+  const refund = payload?.refund?.entity;
 
-        // This is the path that runs when the browser closed before the client
-        // verify route fired — so the webhook, not verify, is the first
-        // confirmer and owns the confirmation email. Best-effort: it never
-        // throws, so a mail failure can't turn into a webhook retry storm.
-        if (firstConfirm && order?.user?.email) {
-          await sendOrderConfirmationEmail({
-            to: order.user.email,
-            customerName: order.address?.name || order.user.name || "",
-            orderId: order.id,
-            total: Number(order.totalAmount),
-            items: order.items.map((i) => ({
-              name: i.sku.product.name,
-              size: i.sku.size,
-              quantity: i.quantity,
-              price: Number(i.priceSnap),
-            })),
-          });
-        }
-      } catch (err) {
-        console.error("Webhook confirm error:", err);
-        return NextResponse.json({ error: "Processing failed" }, { status: 500 });
-      }
+  try {
+    if (event === "payment.captured" && payment) {
+      await applyPayment(payment.order_id, payment.id, payment.method);
+    } else if (refund && (event === "refund.processed" || event === "refund.failed")) {
+      await settleRefund(refund.id, event === "refund.processed" ? "processed" : "failed");
     }
+  } catch (err) {
+    // A 500 makes Razorpay deliver it again. Both handlers are safe to repeat.
+    console.error(`Webhook ${event} error:`, err);
+    return NextResponse.json({ error: "Processing failed" }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });
