@@ -95,6 +95,8 @@ test("pay online; when the piece sells out meanwhile the shopper is told about t
     await route.continue();
   });
   await page.getByRole("button", { name: /^Pay ₹/ }).click();
+  await expect(page.getByText(/You already ordered exactly this/)).toBeVisible();
+  await page.getByRole("button", { name: /^Pay ₹/ }).click();
   await expect(page.getByRole("heading", { name: "We're sorry." })).toBeVisible();
   await expect(page.getByText(/is on its way back to your original payment method/)).toBeVisible();
 });
@@ -116,6 +118,81 @@ test("the colour and size picked are the ones that get ordered", async ({ page, 
   const stock = {};
   for (const sku of product.skus) stock[`${sku.color} ${sku.size}`] = await stockOf(sku.id);
   expect(stock).toEqual({ "Red S": 4, "Red M": 4, "Blue S": 4, "Blue M": 3 });
+});
+
+test("quick view sells the colour that was picked, and shows it once", async ({ page, context }) => {
+  const admin = await signedIn("ADMIN");
+  await asUser(context, admin);
+  const collection = await one(`SELECT id FROM "Collection" WHERE slug = 'pret'`);
+  const slug = `quick-${crypto.randomUUID()}`;
+  const created = await admin.post("/api/admin/products", {
+    name: `Two Colours ${slug}`, slug, description: "x", basePrice: 5000, collectionId: collection.id,
+    skus: ["Red", "Blue"].map((color) => ({ size: "M", color, price: 5000, stock: 4, skuCode: `${slug}-${color}` })),
+    images: [{ url: "/products/ivory-zardozi-saree/01.jpg", sortOrder: 0, isPrimary: true }],
+  });
+  expect(created.status, created.text).toBe(201);
+  const { product } = created.json;
+  await page.goto("/collections/pret");
+  await page.getByRole("button", { name: `Quick view: ${product.name}` }).click({ force: true }); // appears on hover
+  const panel = page.getByRole("dialog", { name: product.name });
+  await panel.getByRole("button", { name: "M · Blue" }).click();
+  await panel.getByRole("button", { name: "Add to Bag" }).click();
+  await expect(page.getByText("Size: M · Blue", { exact: true })).toBeVisible();
+  const bag = await page.evaluate(() => JSON.parse(Object.values(localStorage).find((v) => v.includes("skuId"))).state.items);
+  const blue = await one(`SELECT id FROM "SKU" WHERE "skuCode" = $1`, [`${slug}-Blue`]);
+  expect(bag.map((i) => i.skuId)).toEqual([blue.id]);
+});
+
+test("a reload after a lost reply does not buy the same bag twice", async ({ page, context }) => {
+  const user = await signedIn();
+  await asUser(context, user);
+  const product = await makeProduct({ stock: 5 });
+  await page.goto(`/products/${product.slug}`);
+  await size(page, "S").click();
+  await page.getByRole("button", { name: "Buy Now" }).first().click();
+  await page.waitForURL("**/checkout");
+  await fillAddress(page);
+  await page.getByRole("button", { name: /Cash on Delivery/ }).click();
+  // The order goes through, but the answer never reaches the phone.
+  await page.route("**/api/payment/create-order", async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: "Place Order" }).click();
+  await expect(page.getByText("Something went wrong. Please try again.")).toBeVisible();
+  expect(await stockOf(product.skus[0].id)).toBe(4);
+
+  // On a slow phone the first press can beat the bill; the second comes after it.
+  let showBill;
+  const pressed = new Promise((resolve) => { showBill = resolve; });
+  await page.route("**/api/cart/quote", async (route) => {
+    await pressed;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.getByText(ADDRESS.line1)).toBeVisible(); // remembered from the first try
+  await page.getByRole("button", { name: /Cash on Delivery/ }).click();
+  await page.getByRole("button", { name: "Place Order" }).click();
+  await expect(page.getByText(/You already ordered exactly this/)).toBeVisible();
+  expect(await stockOf(product.skus[0].id)).toBe(4);
+
+  const billed = page.waitForResponse("**/api/cart/quote");
+  showBill();
+  await billed;
+  // Meant it: the second press is a real second order.
+  await page.getByRole("button", { name: "Place Order" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you." })).toBeVisible();
+  expect(await stockOf(product.skus[0].id)).toBe(3);
+});
+
+test("an invoice prints on one page", async ({ page, context }) => {
+  const user = await signedIn();
+  await asUser(context, user);
+  const { json } = await place(user, [[(await makeProduct()).skus[0].id]]);
+  await page.goto(`/account/invoices/${json.orderId}`);
+  await expect(page.getByRole("heading", { name: "Invoice", exact: true })).toBeVisible();
+  const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 });
 
 test("a bag gone stale is stopped at checkout with the reason", async ({ page, context }) => {
@@ -228,7 +305,7 @@ test("on a phone: pick a size in the sheet, buy, and ask about a sold-out one", 
   const product = await makeProduct({ stock: 3 });
   await sql(`UPDATE "SKU" SET stock = 0 WHERE id = $1`, [product.skus[0].id]);
   await page.goto(`/products/${product.slug}`);
-  await page.getByRole("button", { name: "Select Size" }).click();
+  await page.getByRole("button", { name: "Add to Bag" }).last().click(); // the bar at the bottom
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Size S, sold out" }).click();
   await expect(sheet.getByLabel("Your email")).toHaveValue(user.email); // already known

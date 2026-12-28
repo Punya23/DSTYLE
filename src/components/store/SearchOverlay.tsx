@@ -80,7 +80,7 @@ export function SearchOverlay() {
           <div className="shell pt-6 pb-24">
             {/* Search bar */}
             <div className="flex items-center gap-4 border-b border-brand-ink/15 pb-5">
-              <Search size={22} strokeWidth={1.5} className="text-brand-gold shrink-0" />
+              <Search size={22} strokeWidth={1.5} className="text-brand-gold-deep shrink-0" />
               <input
                 ref={inputRef}
                 value={q}
@@ -121,7 +121,7 @@ export function SearchOverlay() {
                       key={link.label}
                       href={link.href}
                       onClick={closeSearch}
-                      className="px-5 py-2.5 border border-brand-ink/15 rounded-full text-[11px] font-sans tracking-luxe uppercase text-brand-ink hover:border-brand-gold hover:text-brand-gold transition-colors"
+                      className="px-5 py-2.5 border border-brand-ink/15 rounded-full text-[11px] font-sans tracking-luxe uppercase text-brand-ink hover:border-brand-gold hover:text-brand-gold-deep transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -165,20 +165,20 @@ export function SearchOverlay() {
                           <div className="mt-3 flex items-start justify-between gap-2">
                             <div>
                               {p.collection && (
-                                <p className="text-[9px] font-sans tracking-luxe uppercase text-brand-gold">
+                                <p className="text-[9px] font-sans tracking-luxe uppercase text-brand-gold-deep">
                                   {p.collection.name}
                                 </p>
                               )}
                               <h3 className="text-[12px] font-sans font-medium text-brand-ink mt-1 leading-snug">
                                 {p.name}
                               </h3>
-                              <p className="text-[11px] text-[#666] mt-0.5">
+                              <p className="text-[11px] text-brand-ink-soft mt-0.5">
                                 {formatPrice(Math.min(...p.skus.map((sk) => sk.price)))}
                               </p>
                             </div>
                             <ArrowUpRight
                               size={14}
-                              className="text-brand-ink/30 group-hover:text-brand-gold transition-colors shrink-0 mt-1"
+                              className="text-brand-grey-dark group-hover:text-brand-gold-deep transition-colors shrink-0 mt-1"
                             />
                           </div>
                         </Link>

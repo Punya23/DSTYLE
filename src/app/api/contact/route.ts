@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
     topic: parsed.topic,
     orderRef: parsed.orderRef || undefined,
     message: parsed.message,
+    reference: parsed.reference,
   });
 
   if (!delivered) {

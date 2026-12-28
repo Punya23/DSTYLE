@@ -76,7 +76,7 @@ export function ProductOffers({ offers, className }: ProductOffersProps) {
                 {offer.code}
               </span>
               {copied === offer.code ? (
-                <Check size={13} strokeWidth={1.75} className="shrink-0 text-brand-gold" />
+                <Check size={13} strokeWidth={1.75} className="shrink-0 text-brand-gold-deep" />
               ) : (
                 <Copy size={13} strokeWidth={1.5} className="shrink-0 text-brand-grey-dark" />
               )}

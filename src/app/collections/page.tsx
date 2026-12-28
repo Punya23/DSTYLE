@@ -37,7 +37,7 @@ export default async function CollectionsPage() {
   const data = await getCollectionsData();
 
   return (
-    <div className="pt-[64px] sm:pt-[76px] bg-brand-ivory min-h-screen">
+    <div className="pt-[var(--chrome-h,100px)] sm:pt-[var(--chrome-h,112px)] bg-brand-ivory min-h-screen">
       <JsonLd
         data={[
           collectionPageSchema("Collections", DESCRIPTION, "/collections"),
@@ -58,6 +58,7 @@ export default async function CollectionsPage() {
       <CollectionHero
         eyebrow="The House of Dstyle"
         title="Collections"
+        bannerImage="/atelier/craft/champagne-rose-embellished-set/bustier"
         description={DESCRIPTION}
         crumbs={[
           { label: "Home", href: "/" },

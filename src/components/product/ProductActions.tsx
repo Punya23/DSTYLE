@@ -1,23 +1,23 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { Bookmark, Heart, Minus, Plus, Sparkles } from "lucide-react";
+import { Bookmark, Heart, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { SizeGuide } from "@/components/product/SizeGuide";
+import { useSession } from "next-auth/react";
+import { useAuthModal } from "@/store/auth-modal";
 import { useCartStore } from "@/store/cart";
 import { useUIStore } from "@/store/ui";
 import { useWishlist } from "@/hooks/useWishlist";
+import { COMPANY, whatsappUrl } from "@/lib/company";
+import { flyToBag } from "@/lib/fly-to-bag";
 import { availabilityFor, fromPrice, isSoldOut } from "@/lib/inventory";
 import { discountPercent } from "@/lib/pricing";
-import { formatPrice, cn } from "@/lib/utils";
+import { formatPrice, cn, variantLabel } from "@/lib/utils";
 import type { SKU, ProductImage } from "@/types";
-
-const WHATSAPP = "919876543210";
 
 interface ProductActionsProps {
   productId: string;
@@ -37,6 +37,8 @@ interface ProductActionsProps {
    * row under the title, so only the mobile purchase sheet asks for one.
    */
   showPrice?: boolean;
+  /** Called once an action has moved on, so the phone's sheet can close itself. */
+  onAdded?: () => void;
 }
 
 export function ProductActions({
@@ -50,8 +52,11 @@ export function ProductActions({
   mrp,
   freeShippingThreshold,
   showPrice = false,
+  onAdded,
 }: ProductActionsProps) {
   const router = useRouter();
+  const { data: session } = useSession();
+  const openAuth = useAuthModal((s) => s.open);
   // The desktop panel and the mobile sheet are both mounted at once, so every
   // id in here has to be instance-scoped.
   const uid = useId();
@@ -61,11 +66,13 @@ export function ProductActions({
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
   const [savedNote, setSavedNote] = useState(false);
-  const [appointmentOpen, setAppointmentOpen] = useState(false);
+  /** The bag drawer opens after the photograph lands; a second tap meanwhile is an echo. */
+  const adding = useRef(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const { addItem, openCart, saveForLater } = useCartStore();
   const openStylistWith = useUIStore((s) => s.openStylistWith);
+  const openEnquiry = useUIStore((s) => s.openEnquiry);
   const { isWishlisted, toggle: toggleWishlist } = useWishlist();
 
   // Availability is derived from stock, never from a stored "enabled" flag —
@@ -76,6 +83,8 @@ export function ProductActions({
   const sizes = variants.filter((v) => v.color === color);
   const selected = sizes.find((s) => s.skuId === selectedSkuId);
   const selectedSize = selected?.size ?? "";
+  /** What the atelier reads in an enquiry: the size, and its colour where there is one. */
+  const chosen = selected && variantLabel(selected);
   const soldOut = isSoldOut(skus);
   const minPrice = fromPrice(skus);
   const wishlisted = isWishlisted(productId);
@@ -125,14 +134,21 @@ export function ProductActions({
   };
 
   const handleAddToCart = () => {
-    if (!requireSize()) return;
+    if (adding.current || !requireSize()) return;
     const item = buildCartItem();
     if (!item) return;
 
-    addItem(item);
+    adding.current = true;
+    addItem(item, { silent: true });
     setAdded(true);
-    openCart();
     setTimeout(() => setAdded(false), 2000);
+    // The line is already in the bag; the photograph travelling there is only
+    // how the page says so.
+    void flyToBag(document.querySelector("[data-gallery] img")).then(() => {
+      adding.current = false;
+      onAdded?.();
+      openCart();
+    });
   };
 
   /** Straight to checkout — the bag still gets the line so totals are shared. */
@@ -157,23 +173,14 @@ export function ProductActions({
     setTimeout(() => setSavedNote(false), 2000);
   };
 
-  const whatsappMessage = (intent: "prebook" | "appointment") => {
-    const sizeLine = selected
-      ? `Size: ${selected.size}${selected.color ? `, ${selected.color}` : ""}`
-      : "Size: To be confirmed";
-    const prefix =
-      intent === "prebook"
-        ? `Hi Dstyle, I'd like to pre-book:\n\n*${productName}*`
-        : `Hi Dstyle, I'd like to book an atelier appointment for:\n\n*${productName}*`;
-    return encodeURIComponent(`${prefix}\n${sizeLine}\n\nPlease share next steps.`);
-  };
-
   const handlePreBook = () => {
     if (!selectedSize) {
       setError("Please select a size first");
       return;
     }
-    window.open(`https://wa.me/${WHATSAPP}?text=${whatsappMessage("prebook")}`, "_blank");
+    const chat = whatsappUrl(`Hi Dstyle, I'd like to pre-book:\n\n*${productName}*\nSize: ${chosen}\n\nPlease share next steps.`);
+    if (chat) window.open(chat, "_blank", "noopener");
+    else openEnquiry({ intent: "prebook", productName, size: chosen });
   };
 
   return (
@@ -201,7 +208,7 @@ export function ProductActions({
 
       {colors.length > 1 && (
         <div role="group" aria-label="Colour">
-          <p className="mb-3 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+          <p className="mb-3 text-[14px] font-sans text-brand-ink">
             Colour
           </p>
           <div className="flex flex-wrap gap-2">
@@ -217,10 +224,10 @@ export function ProductActions({
                   setError("");
                 }}
                 className={cn(
-                  "min-h-[44px] px-4 text-[12px] font-sans border transition-colors",
+                  "min-h-[52px] px-4 text-[14px] font-sans border transition-colors",
                   option === color
                     ? "border-brand-ink bg-brand-ink text-white"
-                    : "border-brand-ivory-deep text-black hover:border-brand-gold"
+                    : "border-brand-ink/30 text-brand-ink hover:border-brand-ink"
                 )}
               >
                 {option ?? "As shown"}
@@ -232,10 +239,10 @@ export function ProductActions({
 
       <div>
         <div className="flex items-center justify-between gap-3 mb-3">
-          <span className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
-            Select Size
+          <span className="text-[14px] font-sans text-brand-ink">
+            Size
             {selectedSize && (
-              <span className="text-[#888888] ml-2 normal-case font-normal tracking-normal">
+              <span className="text-brand-grey-dark ml-2 normal-case font-normal tracking-normal">
                 — {selectedSize}
               </span>
             )}
@@ -243,7 +250,7 @@ export function ProductActions({
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="shrink-0 -mr-2 inline-flex items-center min-h-[44px] px-2 text-[11px] font-sans text-[#888888] hover:text-black transition-colors underline underline-offset-2"
+            className="shrink-0 -mr-2 inline-flex items-center min-h-[44px] px-2 text-[11px] font-sans text-brand-grey-dark hover:text-brand-ink transition-colors underline underline-offset-2"
           >
             Size guide
           </button>
@@ -274,28 +281,28 @@ export function ProductActions({
                 setError("");
               }}
               className={cn(
-                "relative min-h-[48px] min-w-[48px] px-4 text-[12px] font-sans font-medium border transition-all duration-300",
+                "relative min-h-[52px] min-w-[56px] px-4 text-[14px] font-sans border transition-all duration-300",
                 selectedSkuId === size.skuId
                   ? size.available
                     ? "border-brand-ink bg-brand-ink text-white"
-                    : "border-brand-ink text-[#767676] line-through"
+                    : "border-brand-ink text-brand-grey-dark line-through"
                   : !size.available
                     ? // Struck through: unmistakably gone. Still tappable, because
                       // that is how a shopper asks to be told when it is back.
-                      "border-brand-ivory-deep text-[#767676] line-through hover:border-brand-gold"
-                    : "border-brand-ivory-deep text-black hover:border-brand-gold active:bg-brand-ivory"
+                      "border-brand-line text-brand-grey-dark line-through hover:border-brand-ink"
+                    : "border-brand-ink/30 text-brand-ink hover:border-brand-ink"
               )}
             >
               {size.size}
               {size.lowStock && size.available && selectedSkuId !== size.skuId && (
-                <span className="block text-[8px] font-normal tracking-wide opacity-60">Low</span>
+                <span className="block text-[11px] leading-none text-brand-wine">{size.stock} left</span>
               )}
             </button>
           ))}
         </div>
 
         {selected?.available && selected.lowStock && (
-          <p className="mt-2.5 text-[11px] font-sans text-[#888888]">
+          <p className="mt-2.5 text-[11px] font-sans text-brand-grey-dark">
             Only {selected.stock} left in this size
           </p>
         )}
@@ -308,14 +315,14 @@ export function ProductActions({
         <div>
           <p
             id={`${uid}-qty-label`}
-            className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black mb-3"
+            className="text-[14px] font-sans text-brand-ink mb-3"
           >
             Quantity
           </p>
           <div
             role="group"
             aria-labelledby={`${uid}-qty-label`}
-            className="inline-flex items-center border border-brand-ivory-deep"
+            className="inline-flex items-center border border-brand-ink/30"
           >
             <button
               type="button"
@@ -348,92 +355,83 @@ export function ProductActions({
       {error && <p className="text-[12px] font-sans text-brand-wine">{error}</p>}
 
       {!isActive && (
-        <Badge variant="sand" className="w-full justify-center py-2.5 text-[10px] tracking-[0.2em]">
+        <Badge variant="sand" className="w-full justify-center py-2.5 text-[11px] tracking-[0.2em]">
           Coming Soon — Pre-Book Available
         </Badge>
       )}
 
       {isActive && !soldOut && (
         <div className="space-y-3">
-          <Button className="w-full min-h-[52px] text-[11px]" size="lg" onClick={handleBuyNow}>
+          <button type="button" className="btn-primary min-h-14 w-full" onClick={handleAddToCart}>
+            {added ? "Added to Bag" : "Add to Bag"}
+          </button>
+          <button type="button" className="btn-secondary min-h-14 w-full" onClick={handleBuyNow}>
             Buy Now
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full min-h-[52px] text-[11px]"
-            size="lg"
-            onClick={handleAddToCart}
-          >
-            {added ? "Added to Bag ✓" : "Add to Bag"}
-          </Button>
+          </button>
 
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => toggleWishlist(productId)}
-              className={cn(
-                "flex items-center justify-center gap-2 min-h-[48px] border text-[10px] font-sans tracking-luxe uppercase transition-colors",
-                wishlisted
-                  ? "border-brand-gold text-brand-gold-deep bg-brand-gold/5"
-                  : "border-brand-ivory-deep text-[#888888] hover:border-brand-gold hover:text-brand-gold-deep"
-              )}
+              aria-pressed={wishlisted}
+              onClick={() => {
+                if (session?.user) {
+                  toggleWishlist(productId);
+                  return;
+                }
+                onAdded?.();
+                openAuth();
+              }}
+              className="flex min-h-12 items-center justify-center gap-2 font-sans text-[14px] text-brand-ink"
             >
-              <Heart size={13} fill={wishlisted ? "currentColor" : "none"} />
-              {wishlisted ? "Wishlisted" : "Wishlist"}
+              <Heart size={16} strokeWidth={1.4} aria-hidden className={wishlisted ? "fill-brand-wine stroke-brand-wine" : ""} />
+              {wishlisted ? "In your wishlist" : "Wishlist"}
             </button>
-            <button
-              type="button"
-              onClick={handleSaveForLater}
-              className="flex items-center justify-center gap-2 min-h-[48px] border border-brand-ivory-deep text-[10px] font-sans tracking-luxe uppercase text-[#888888] hover:border-brand-gold hover:text-brand-gold-deep transition-colors"
-            >
-              <Bookmark size={13} />
-              {savedNote ? "Saved ✓" : "Save for Later"}
+            <button type="button" onClick={handleSaveForLater} className="flex min-h-12 items-center justify-center gap-2 font-sans text-[14px] text-brand-ink">
+              <Bookmark size={16} strokeWidth={1.4} aria-hidden />
+              {savedNote ? "Saved for later" : "Save for later"}
             </button>
           </div>
         </div>
       )}
 
       {soldOut && isActive && (
-        <Badge variant="red" className="w-full justify-center py-2.5 text-[10px]">
+        <Badge variant="red" className="w-full justify-center py-2.5 text-[11px]">
           Sold Out — Pre-Book Instead
         </Badge>
       )}
 
-      <Button
-        variant="ghost"
-        className="w-full min-h-[52px] text-[11px]"
-        size="lg"
-        onClick={handlePreBook}
-      >
-        Pre-Book This Piece
-      </Button>
-
-      <Button
-        variant="sand"
-        className="w-full min-h-[52px] text-[11px]"
-        size="lg"
-        onClick={() => setAppointmentOpen(true)}
-      >
-        Book Atelier Appointment
-      </Button>
-
-      <button
-        type="button"
-        onClick={() =>
-          openStylistWith(
-            `How should I style the ${productName}? What accessories or occasions would suit it?`
-          )
-        }
-        className="w-full flex min-h-11 items-center justify-center gap-2 py-1 text-[11px] font-sans tracking-luxe uppercase text-brand-gold hover:text-brand-gold-deep transition-colors"
-      >
-        <Sparkles size={13} />
-        Ask the Stylist about this piece
-      </button>
+      <ul className="border-t border-brand-line font-sans text-[15px] text-brand-ink">
+        {[
+          { label: COMPANY.whatsapp ? "Pre-book via WhatsApp" : "Pre-book this piece", onClick: handlePreBook, needsSize: true },
+          {
+            label: "Book an atelier appointment",
+            onClick: () => openEnquiry({ intent: "appointment", productName, size: chosen }),
+          },
+          {
+            label: "Ask the stylist about it",
+            onClick: () => openStylistWith(`How should I style the ${productName}? What accessories or occasions would suit it?`),
+          },
+        ].map((row) => (
+          <li key={row.label} className="border-b border-brand-line">
+            <button
+              type="button"
+              onClick={() => {
+                // These open over the page; the phone's purchase sheet steps aside first.
+                if (!("needsSize" in row) || selectedSize) onAdded?.();
+                row.onClick();
+              }}
+              className="flex min-h-13 w-full items-center text-left underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current"
+            >
+              {row.label}
+            </button>
+          </li>
+        ))}
+      </ul>
 
       {/* Both halves come from real records — the store's shipping threshold and
           the garment's own dispatch note. With no dispatch note recorded the
           line simply says less rather than promising a lead time. */}
-      <p className="text-[11px] font-sans text-[#888888] text-center leading-relaxed">
+      <p className="text-[11px] font-sans text-brand-grey-dark text-center leading-relaxed">
         {freeShippingThreshold > 0
           ? `Complimentary shipping above ${formatPrice(freeShippingThreshold)}`
           : "Complimentary shipping"}
@@ -445,39 +443,6 @@ export function ProductActions({
         onClose={() => setGuideOpen(false)}
         availableSizes={[...new Set(variants.map((s) => s.size))]}
       />
-
-      <Modal
-        open={appointmentOpen}
-        onClose={() => setAppointmentOpen(false)}
-        title="Book Atelier Appointment"
-        size="sm"
-      >
-        <p className="font-sans text-[14px] text-[#888888] leading-relaxed mb-4">
-          Private consultation for <span className="text-black">{productName}</span>
-          {selectedSize ? ` in size ${selectedSize}` : ""}.
-        </p>
-        <ul className="space-y-2 text-[13px] font-sans text-[#888888] mb-6">
-          <li>· Fitting &amp; styling consultation</li>
-          <li>· Custom alterations discussion</li>
-          <li>· Bridal &amp; couture enquiries</li>
-        </ul>
-        <div className="flex flex-col gap-3">
-          <Button
-            className="w-full min-h-[48px]"
-            onClick={() => {
-              window.open(`https://wa.me/${WHATSAPP}?text=${whatsappMessage("appointment")}`, "_blank");
-              setAppointmentOpen(false);
-            }}
-          >
-            Continue on WhatsApp
-          </Button>
-          <Link href="/about" onClick={() => setAppointmentOpen(false)}>
-            <Button variant="outline" className="w-full min-h-[48px]">
-              About the Atelier
-            </Button>
-          </Link>
-        </div>
-      </Modal>
     </div>
   );
 }
@@ -511,7 +476,7 @@ function NotifyMe({ skuId, size }: { skuId: string; size: string }) {
 
   if (state === "done") {
     return (
-      <p role="status" className="mt-3 text-[12px] font-sans text-black">
+      <p role="status" className="mt-3 text-[13px] font-sans text-brand-ink">
         We&apos;ll email you once when size {size} is back.
       </p>
     );
@@ -519,7 +484,7 @@ function NotifyMe({ skuId, size }: { skuId: string; size: string }) {
 
   return (
     <form onSubmit={submit} className="mt-3 space-y-2">
-      <p className="text-[12px] font-sans text-[#666666]">
+      <p className="text-[13px] font-sans text-brand-ink-soft">
         Size {size} is sold out. Get one email when it is back.
       </p>
       <div className="flex gap-2">
@@ -531,7 +496,7 @@ function NotifyMe({ skuId, size }: { skuId: string; size: string }) {
           placeholder="you@example.com"
           value={value}
           onChange={(e) => setEmail(e.target.value)}
-          className="min-w-0 flex-1 border border-brand-ivory-deep bg-white px-3 py-3 text-base sm:text-sm font-sans text-black focus:border-brand-gold focus:outline-none"
+          className="min-w-0 flex-1 border border-brand-ivory-deep bg-white px-3 py-3 text-base sm:text-sm font-sans text-brand-ink focus:border-brand-gold focus:outline-none"
         />
         <Button type="submit" size="sm" loading={state === "busy"}>
           Notify me
@@ -559,7 +524,7 @@ export function ProductMobileBar(props: ProductActionsProps) {
           permanently covers the last ~73px of the document. */}
       <div
         data-sticky-cta
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-brand-ivory/95 backdrop-blur-md border-t border-brand-ivory-deep shadow-[0_-4px_24px_rgba(0,0,0,0.08)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-brand-line bg-brand-ivory"
       >
         {/* The bar sits on the home-indicator on iOS, so the safe-area inset is
             the floor for its bottom padding. */}
@@ -568,21 +533,23 @@ export function ProductMobileBar(props: ProductActionsProps) {
             <p className="font-sans text-[13px] font-medium text-brand-ink truncate leading-tight">
               {props.productName}
             </p>
-            <p className="font-sans text-[12px] text-[#888888] mt-0.5 tabular-nums">
+            <p className="font-sans text-[14px] text-brand-ink mt-0.5 tabular-nums">
               {formatPrice(minPrice)}
               {hasPriceRange ? " onwards" : ""}
             </p>
           </div>
-          <Button className="shrink-0 min-h-[48px] px-5 text-[10px]" onClick={() => setOpen(true)}>
-            Select Size
-          </Button>
+          {/* Building the sheet takes a slow phone a fifth of a second. Letting the
+              pressed button paint first is what makes the tap feel answered. */}
+          <button type="button" className="btn-primary min-h-12 shrink-0 px-6" onClick={() => requestAnimationFrame(() => setTimeout(() => setOpen(true)))}>
+            {isSoldOut(props.skus) ? "Pre-book" : "Add to Bag"}
+          </button>
         </div>
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={props.productName} size="md">
         {/* The sheet is the only purchase surface on mobile, so it carries the
             price itself — the desktop panel gets it from the page instead. */}
-        <ProductActions {...props} showPrice />
+        <ProductActions {...props} showPrice onAdded={() => setOpen(false)} />
       </Modal>
     </>
   );

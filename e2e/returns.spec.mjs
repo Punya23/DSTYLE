@@ -115,7 +115,7 @@ test("closed eight days after delivery, and never for an order still on its way"
   const { json } = await place(user, [[sku.id]]);
   const line = await one(`SELECT id, quantity FROM "OrderItem" WHERE "orderId" = $1`, [json.orderId]);
   expect((await ask(user, { id: json.orderId, lines: [line] })).status).toBe(409);
-  const order = await delivered(user, [[sku.id]]);
+  const order = await delivered(user, [[sku.id]], { confirmRepeat: true });
   await sql(`UPDATE "Order" SET "deliveredAt" = now() - interval '60 days' WHERE id = $1`, [order.id]);
   expect((await ask(user, order)).status).toBe(409);
 });

@@ -72,7 +72,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
           {...register("currentPassword")}
         />
       ) : (
-        <p className="text-[12px] font-sans text-[#888888]">
+        <p className="text-[12px] font-sans text-brand-grey-dark">
           You sign in with a magic link. Set a password to also sign in with email and password.
         </p>
       )}
@@ -97,7 +97,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
 
       {formError && <p className="text-xs font-sans text-brand-wine">{formError}</p>}
       {saved && !formError && (
-        <p className="text-xs font-sans text-brand-gold">
+        <p className="text-xs font-sans text-brand-gold-deep">
           Password {hasPassword ? "updated" : "set"}.
         </p>
       )}

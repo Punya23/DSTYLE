@@ -21,7 +21,7 @@ export function OrderTimeline({ steps }: { steps: TimelineStep[] }) {
           <p
             className={cn(
               "text-[11px] font-sans tracking-luxe uppercase",
-              step.reached ? "text-black" : "text-[#b3aca2]"
+              step.reached ? "text-brand-ink" : "text-[#b3aca2]"
             )}
           >
             {step.label}

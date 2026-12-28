@@ -94,7 +94,7 @@ export function ReturnRequestForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8" noValidate>
       <section className="border border-brand-ivory-deep bg-white p-6">
-        <h3 className="mb-4 text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="mb-4 text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Which pieces are you returning?
         </h3>
 
@@ -124,11 +124,11 @@ export function ReturnRequestForm({
                 <div className="min-w-0 flex-1">
                   <label
                     htmlFor={`return-item-${item.id}`}
-                    className="text-[13px] font-sans font-medium text-black"
+                    className="text-[13px] font-sans font-medium text-brand-ink"
                   >
                     {item.productName}
                   </label>
-                  <p className="text-[11px] font-sans text-[#888888]">
+                  <p className="text-[11px] font-sans text-brand-grey-dark">
                     Size {item.size} · Ordered {item.quantity} · {formatPrice(item.lineTotal)}
                   </p>
 
@@ -157,7 +157,7 @@ export function ReturnRequestForm({
       </section>
 
       <section className="space-y-4 border border-brand-ivory-deep bg-white p-6">
-        <h3 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+        <h3 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
           Why are you sending it back?
         </h3>
 
@@ -201,7 +201,7 @@ export function ReturnRequestForm({
       {refundEstimate > 0 && (
         <p className="text-[12px] font-sans text-[#666666]">
           Estimated refund{" "}
-          <span className="font-medium text-black">{formatPrice(refundEstimate)}</span> — confirmed
+          <span className="font-medium text-brand-ink">{formatPrice(refundEstimate)}</span> — confirmed
           once we receive and inspect the pieces.
         </p>
       )}

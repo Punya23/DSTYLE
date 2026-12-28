@@ -112,6 +112,8 @@ export interface ContactEmailPayload {
   topic: string;
   orderRef?: string;
   message: string;
+  /** Validated JPEG data URL, forwarded to the support inbox as an attachment. */
+  reference?: string;
 }
 
 /** Where contact-form enquiries land. */
@@ -128,6 +130,9 @@ export const SUPPORT_INBOX =
  * receipt should not see the form fail after we already have their message.
  */
 export async function sendContactEmails(payload: ContactEmailPayload): Promise<boolean> {
+  // The picture is up to a megabyte of base64; the log needs the words, not that.
+  const loggable = { ...payload, reference: payload.reference ? "[image]" : undefined };
+
   const resend = getResendClient();
   if (!resend) {
     // Log the whole enquiry either way, so a misconfigured deployment still
@@ -135,7 +140,7 @@ export async function sendContactEmails(payload: ContactEmailPayload): Promise<b
     // which keeps the form testable without a key — matching how the auth
     // emails behave. In production an undelivered enquiry is a real failure and
     // the customer has to be told.
-    console.warn("[email] RESEND_API_KEY not set — contact enquiry not delivered:", payload);
+    console.warn("[email] RESEND_API_KEY not set — contact enquiry not delivered:", loggable);
     return process.env.NODE_ENV !== "production";
   }
 
@@ -194,13 +199,16 @@ export async function sendContactEmails(payload: ContactEmailPayload): Promise<b
       replyTo: payload.email,
       subject: `[${payload.topic}] ${payload.name}${payload.orderRef ? ` · ${payload.orderRef}` : ""}`,
       html: internalHtml,
+      attachments: payload.reference
+        ? [{ filename: "reference.jpg", content: payload.reference.split(",")[1] }]
+        : undefined,
     });
     if (error) {
-      console.error("[email] Resend rejected contact enquiry:", error, payload);
+      console.error("[email] Resend rejected contact enquiry:", error, loggable);
       return false;
     }
   } catch (err) {
-    console.error("[email] Failed to deliver contact enquiry:", err, payload);
+    console.error("[email] Failed to deliver contact enquiry:", err, loggable);
     return false;
   }
 

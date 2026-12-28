@@ -94,8 +94,8 @@ export function TrackOrderForm({ defaultEmail = "" }: { defaultEmail?: string })
         <div className="border border-brand-ivory-deep bg-white p-6">
           <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-mono text-[12px] text-black">{order.reference}</p>
-              <p className="mt-0.5 text-[11px] font-sans text-[#888888]">
+              <p className="font-mono text-[12px] text-brand-ink">{order.reference}</p>
+              <p className="mt-0.5 text-[11px] font-sans text-brand-grey-dark">
                 Placed {formatDate(order.placedAt)} · {order.itemCount} item
                 {order.itemCount === 1 ? "" : "s"}
               </p>
@@ -105,10 +105,10 @@ export function TrackOrderForm({ defaultEmail = "" }: { defaultEmail?: string })
 
           {order.trackingNumber && (
             <div className="mb-6 border border-brand-ivory-deep bg-brand-ivory p-4">
-              <p className="text-[10px] font-sans tracking-luxe uppercase text-[#888888]">
+              <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-grey-dark">
                 {order.carrier ?? "Courier"} · Tracking number
               </p>
-              <p className="mt-1 font-mono text-[13px] text-black">{order.trackingNumber}</p>
+              <p className="mt-1 font-mono text-[13px] text-brand-ink">{order.trackingNumber}</p>
             </div>
           )}
 

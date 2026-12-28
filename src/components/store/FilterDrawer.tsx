@@ -31,7 +31,7 @@ const getWide = () => window.matchMedia(WIDE).matches;
 const serverFalse = () => false;
 
 /** `true` when the visitor has asked the OS to cut animation. */
-export function useReducedMotion(): boolean {
+function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribeReduced, getReduced, serverFalse);
 }
 
@@ -656,7 +656,7 @@ export function FilterDrawer({
               <h2 className="text-[11px] font-sans font-semibold uppercase tracking-luxe text-brand-ink">
                 Filter &amp; Sort
                 {activeCount > 0 && (
-                  <span className="ml-2 text-brand-gold">({activeCount})</span>
+                  <span className="ml-2 text-brand-gold-deep">({activeCount})</span>
                 )}
               </h2>
               <button
@@ -664,16 +664,13 @@ export function FilterDrawer({
                 onClick={onClose}
                 data-drawer-autofocus
                 aria-label="Close filters"
-                className="-mr-2 grid h-11 w-11 place-items-center text-brand-ink transition-colors hover:text-brand-gold"
+                className="-mr-2 grid h-11 w-11 place-items-center text-brand-ink transition-colors hover:text-brand-gold-deep"
               >
                 <X size={20} strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Facets — `data-lenis-prevent` keeps the site's smooth-scroll
-                instance from stealing this panel's scroll on touch. */}
             <div
-              data-lenis-prevent
               className="flex-1 divide-y divide-brand-line overflow-y-auto overscroll-contain px-5 py-5 sm:px-6"
             >
               <FacetSection title="Sort By">

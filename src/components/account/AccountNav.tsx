@@ -54,8 +54,8 @@ export function AccountNav({ items }: { items: AccountNavItem[] }) {
               className={cn(
                 "group flex items-center justify-between border-l-2 py-2.5 pl-4 pr-2 text-[11px] font-sans tracking-luxe uppercase transition-colors",
                 isActive(item.href)
-                  ? "border-brand-gold text-black"
-                  : "border-transparent text-[#888888] hover:border-brand-ivory-deep hover:text-black"
+                  ? "border-brand-gold text-brand-ink"
+                  : "border-transparent text-brand-grey-dark hover:border-brand-ivory-deep hover:text-brand-ink"
               )}
             >
               {item.label}
@@ -70,7 +70,7 @@ export function AccountNav({ items }: { items: AccountNavItem[] }) {
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="text-[11px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-wine"
+            className="text-[11px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-wine"
           >
             Sign out
           </button>

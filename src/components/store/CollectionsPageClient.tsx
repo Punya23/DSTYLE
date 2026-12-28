@@ -10,8 +10,6 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./ProductCard";
@@ -27,12 +25,9 @@ import {
   queryFromFilters,
   sortFromQuery,
   sortProducts,
-  useReducedMotion,
   type FilterState,
 } from "./FilterDrawer";
 import type { Product, Collection } from "@/types";
-
-gsap.registerPlugin(ScrollTrigger);
 
 /** How long to wait after the last facet tap before writing the URL. */
 const URL_SYNC_DELAY = 220;
@@ -69,7 +64,6 @@ export function CollectionsPageClient({
 }: CollectionsPageClientProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const reduced = useReducedMotion();
 
   // The URL seeds the filters exactly once, on mount, so a shared or reloaded
   // link opens pre-filtered. From then on React state is the source of truth
@@ -100,10 +94,11 @@ export function CollectionsPageClient({
     if (!query) return;
     setFilters(filtersFromQuery(query));
     setSort(sortFromQuery(query));
+    // Painted only after the filtered list is in place. See SEEDING in CollectionHero.
+    requestAnimationFrame(() => delete document.documentElement.dataset.seeding);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const gridRef = useRef<HTMLDivElement>(null);
   const syncTimer = useRef<number | null>(null);
 
   /* ---------------------------------------------------------------- */
@@ -202,37 +197,6 @@ export function CollectionsPageClient({
   const activeCount = activeFilterCount(filters);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
-  /* ---------------------------------------------------------------- */
-  /* Grid reveal                                                       */
-  /* ---------------------------------------------------------------- */
-
-  // Keying on the id list (not just the length) means a filter swap that
-  // happens to return the same number of pieces still re-runs the reveal.
-  const revealKey = useMemo(() => filtered.map((p) => p.id).join(","), [filtered]);
-
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const cards = Array.from(grid.children);
-    if (cards.length === 0) return;
-
-    if (reduced) {
-      gsap.set(cards, { clearProps: "all" });
-      return;
-    }
-
-    const tween = gsap.fromTo(
-      cards,
-      { opacity: 0, y: 26 },
-      { opacity: 1, y: 0, duration: 0.5, stagger: 0.045, ease: "power2.out", overwrite: "auto" }
-    );
-    return () => {
-      tween.kill();
-      // Never leave a card stuck at opacity 0 if the list changes mid-tween.
-      gsap.set(cards, { clearProps: "all" });
-    };
-  }, [revealKey, reduced]);
-
   return (
     <>
       <Suspense fallback={null}>
@@ -260,7 +224,7 @@ export function CollectionsPageClient({
                     "inline-flex min-h-11 min-w-11 shrink-0 items-end justify-center pb-2 border-b text-[11px] font-sans font-medium uppercase tracking-luxe transition-colors duration-300",
                     isActive
                       ? "border-brand-gold text-brand-ink"
-                      : "border-transparent text-brand-grey-dark hover:text-brand-gold"
+                      : "border-transparent text-brand-grey-dark hover:text-brand-gold-deep"
                   )}
                 >
                   {tab.name}
@@ -312,7 +276,7 @@ export function CollectionsPageClient({
               id="plp-sort"
               value={sort}
               onChange={(e) => handleSort(e.target.value)}
-              className="cursor-pointer bg-transparent text-[11px] font-sans uppercase tracking-wide text-brand-ink transition-colors hover:text-brand-gold focus:outline-none"
+              className="cursor-pointer bg-transparent text-[11px] font-sans uppercase tracking-wide text-brand-ink transition-colors hover:text-brand-gold-deep focus:outline-none"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -344,7 +308,7 @@ export function CollectionsPageClient({
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex min-h-9 shrink-0 items-center px-2 text-[10px] font-sans uppercase tracking-luxe text-brand-gold underline underline-offset-4 transition-colors hover:text-brand-ink"
+                className="inline-flex min-h-9 shrink-0 items-center px-2 text-[10px] font-sans uppercase tracking-luxe text-brand-gold-deep underline underline-offset-4 transition-colors hover:text-brand-ink"
               >
                 Clear All
               </button>
@@ -354,7 +318,7 @@ export function CollectionsPageClient({
       </div>
 
       {/* Product grid */}
-      <div className="shell pt-6 pb-16 sm:pt-8 sm:pb-20 lg:pb-24">
+      <div data-plp-grid className="shell pt-6 pb-16 sm:pt-8 sm:pb-20 lg:pb-24">
         {filtered.length === 0 ? (
           <div className="py-20 text-center sm:py-28">
             <p className="font-display text-3xl text-brand-ink">No pieces match</p>
@@ -378,12 +342,9 @@ export function CollectionsPageClient({
             )}
           </div>
         ) : (
-          <div
-            ref={gridRef}
-            className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4"
-          >
+          <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 sm:gap-y-14 lg:grid-cols-3 xl:gap-x-7">
             {filtered.map((product, i) => (
-              <ProductCard key={product.id} product={product} priority={i < 4} />
+              <ProductCard key={product.id} product={product} priority={i < 3} sizes="(min-width: 1024px) 32vw, 48vw" />
             ))}
           </div>
         )}

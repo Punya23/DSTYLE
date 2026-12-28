@@ -51,7 +51,7 @@ export default async function ContactPage() {
 
       <div className="mx-auto max-w-[1100px] px-6 py-14 lg:px-12 lg:py-20">
         <header className="max-w-[640px]">
-          <p className="eyebrow text-brand-gold">Customer care</p>
+          <p className="eyebrow text-brand-gold-deep">Customer care</p>
           <h1 className="display-2 mt-3 text-brand-ink">Talk to the house</h1>
           <p className="body-copy mt-4">
             Order questions, sizing you are unsure about, a piece you would like
@@ -73,7 +73,7 @@ export default async function ContactPage() {
               <dl className="mt-4 space-y-6">
                 {CHANNELS.map((channel) => (
                   <div key={channel.label}>
-                    <dt className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold">
+                    <dt className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep">
                       {channel.label}
                     </dt>
                     <dd className="mt-1.5">
@@ -82,7 +82,7 @@ export default async function ContactPage() {
                         {...(channel.href.startsWith("http")
                           ? { target: "_blank", rel: "noopener noreferrer" }
                           : {})}
-                        className="link-reveal font-sans text-[14px] text-brand-ink transition-colors duration-300 hover:text-brand-gold"
+                        className="link-reveal font-sans text-[14px] text-brand-ink transition-colors duration-300 hover:text-brand-gold-deep"
                       >
                         {channel.value}
                       </a>

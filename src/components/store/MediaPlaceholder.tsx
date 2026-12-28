@@ -35,7 +35,7 @@ export function MediaPlaceholder({
       <div className="absolute inset-[1px] border border-white/40 pointer-events-none" />
       {label && (
         <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/20 to-transparent">
-          <span className="text-[9px] font-sans tracking-[0.25em] uppercase text-black/30">
+          <span className="text-[9px] font-sans tracking-[0.25em] uppercase text-brand-grey-dark">
             {label}
           </span>
         </div>

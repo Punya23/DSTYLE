@@ -63,9 +63,38 @@ The site is already configured to display Cloudinary images — no other change 
 
 ### Optional — AI Stylist concierge
 
-The on-site AI stylist works out of the box using a built-in guided flow. To power
-it with live Claude conversations, set one more variable (same two places):
+The on-site stylist runs on **Groq**. Set one variable (same two places):
 ```
-ANTHROPIC_API_KEY=sk-ant-...
+GROQ_API_KEY=gsk_...
 ```
-Leave it unset and the stylist quietly uses its built-in flow — nothing breaks.
+Leave it unset and the stylist quietly uses its built-in flow; nothing breaks.
+
+---
+
+## Close-ups for "Explore the Craft"
+
+A product page shows the craft section once the piece has an entry in
+`src/data/craft.ts`. To add one:
+
+1. Put the original, full-size photograph of that exact garment in the shoots folder.
+2. Add its crops to `CRAFT` in `scripts/build-media.mjs`
+   (`[file, centre-x, centre-y, width]`, as fractions of the photograph).
+3. Run `node scripts/build-media.mjs <shoots-folder> <renders-folder> craft`.
+4. Add the piece to `src/data/craft.ts`: a label, one line saying what the
+   photograph shows, and where the mark sits on the full-length picture.
+5. Run `npx tsx scripts/check-craft.ts`. It fails if a file is missing or a mark
+   falls outside the photograph.
+
+Only real photographs of the real piece. Nothing rendered, nothing borrowed from
+a similar garment.
+
+## Turning WhatsApp on
+
+Put the house's confirmed number in `COMPANY.whatsapp` (`src/lib/company.ts`),
+digits only with the country code. Until then every WhatsApp button opens the
+appointment form or Instagram instead.
+
+## Adding Dipti Shah's portrait
+
+Build an approved photograph into `public/atelier/house/` and set `PORTRAIT` in
+`src/components/home/House.tsx`.

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { signIn, getProviders } from "next-auth/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X, Mail, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { useDialog } from "@/hooks/use-dialog";
 import { useAuthModal } from "@/store/auth-modal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -107,12 +108,6 @@ export function AuthModal() {
     }
   }, [searchParams, verifiedFlag, verifyErrorFlag, open]);
 
-  useEffect(() => {
-    document.body.style.overflow = isOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
 
   const reset = useCallback(() => {
     setMode("signin");
@@ -133,17 +128,7 @@ export function AuthModal() {
     setTimeout(reset, 300);
   }, [close, reset, router, searchParams]);
 
-  // Every other overlay in the app (Modal, SearchOverlay, FilterDrawer, the
-  // nav drawers) dismisses on Escape; this one is hand-rolled rather than
-  // built on the shared <Modal>, so it needs the same listener explicitly.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, handleClose]);
+  const panelRef = useDialog<HTMLDivElement>(isOpen, handleClose);
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -320,18 +305,20 @@ export function AuthModal() {
           />
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-5 pointer-events-none overflow-y-auto">
             <motion.div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Your Dstyle account"
+              tabIndex={-1}
               initial={{ opacity: 0, y: 24, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.98 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              role="dialog"
-              aria-modal="true"
-              aria-label={COPY[mode].title}
-              className="pointer-events-auto relative my-auto w-full max-w-[420px] bg-brand-ivory shadow-[0_40px_120px_rgba(0,0,0,0.35)]"
+              className="pointer-events-auto relative my-auto w-full max-w-[420px] bg-brand-ivory outline-none"
             >
               <button
                 onClick={handleClose}
-                className="absolute top-4 right-4 p-1 text-black/50 hover:text-black transition-colors"
+                className="absolute top-2 right-2 grid h-11 w-11 place-items-center text-brand-ink-soft transition-colors hover:text-brand-ink"
                 aria-label="Close"
               >
                 <X size={20} />
@@ -343,34 +330,34 @@ export function AuthModal() {
                     setSent(null);
                     switchMode("signin");
                   }}
-                  className="absolute top-4 left-4 p-1 text-black/50 hover:text-black transition-colors"
+                  className="absolute top-4 left-4 p-1 text-brand-grey-dark hover:text-brand-ink transition-colors"
                   aria-label="Back"
                 >
                   <ArrowLeft size={20} />
                 </button>
               )}
 
-              <div className="px-8 sm:px-10 py-10">
+              <div className="px-6 sm:px-10 py-10">
                 {/* Header */}
                 <div className="text-center mb-8">
-                  <div className="font-display text-2xl tracking-[0.28em] uppercase text-black">
+                  <div className="font-display text-2xl tracking-[0.28em] uppercase text-brand-ink">
                     Dstyle
                   </div>
                   <span className="mx-auto mt-3 mb-4 block h-px w-10 gold-rule-solid opacity-70" />
-                  <h2 className="font-display italic text-3xl text-black">
+                  <h2 className="font-display italic text-3xl text-brand-ink">
                     {sent ? SENT_COPY[sent].title : COPY[mode].title}
                   </h2>
-                  <p className="mt-2 text-[12px] font-sans text-[#888]">
+                  <p className="mt-2 text-[12px] font-sans text-brand-grey-dark">
                     {sent ? `We've sent it to ${email.trim() || unverifiedEmail}.` : COPY[mode].subtitle}
                   </p>
                 </div>
 
                 {sent ? (
                   <div className="space-y-5 text-center">
-                    <div className="mx-auto grid place-items-center h-14 w-14 rounded-full bg-brand-gold/10 text-brand-gold">
+                    <div className="mx-auto grid place-items-center h-14 w-14 rounded-full bg-brand-gold/10 text-brand-gold-deep">
                       <Mail size={22} strokeWidth={1.5} />
                     </div>
-                    <p className="text-[12px] font-sans text-[#888] leading-relaxed">
+                    <p className="text-[12px] font-sans text-brand-grey-dark leading-relaxed">
                       {SENT_COPY[sent].body}
                     </p>
                     <button
@@ -378,7 +365,7 @@ export function AuthModal() {
                         setSent(null);
                         setPassword("");
                       }}
-                      className="w-full text-[11px] font-sans tracking-wide text-[#888] hover:text-black transition-colors"
+                      className="w-full text-[11px] font-sans tracking-wide text-brand-grey-dark hover:text-brand-ink transition-colors"
                     >
                       Use a different email
                     </button>
@@ -448,7 +435,7 @@ export function AuthModal() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
-                          className="absolute right-3 bottom-3 p-1 text-[#a89f92] hover:text-black transition-colors"
+                          className="absolute right-1 bottom-1 grid h-10 w-10 place-items-center text-[#a89f92] hover:text-brand-ink transition-colors"
                           aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -461,7 +448,7 @@ export function AuthModal() {
                         <button
                           type="button"
                           onClick={() => switchMode("forgot")}
-                          className="text-[11px] font-sans text-[#888] hover:text-brand-gold transition-colors"
+                          className="hit-area relative text-[12px] font-sans text-brand-grey-dark hover:text-brand-gold-deep transition-colors"
                         >
                           Forgot password?
                         </button>
@@ -469,7 +456,7 @@ export function AuthModal() {
                     )}
 
                     {shownNotice && (
-                      <p className="text-[12px] font-sans text-brand-gold">{shownNotice}</p>
+                      <p className="text-[12px] font-sans text-brand-gold-deep">{shownNotice}</p>
                     )}
 
                     {shownError && (
@@ -479,7 +466,7 @@ export function AuthModal() {
                           <button
                             type="button"
                             onClick={resendVerification}
-                            className="text-[11px] font-sans underline underline-offset-4 text-black hover:text-brand-gold transition-colors"
+                            className="text-[11px] font-sans underline underline-offset-4 text-brand-ink hover:text-brand-gold-deep transition-colors"
                           >
                             Re-send the verification email
                           </button>
@@ -513,14 +500,14 @@ export function AuthModal() {
                       </>
                     )}
 
-                    <p className="pt-1 text-center text-[11px] font-sans text-[#888]">
+                    <p className="pt-1 text-center text-[12px] font-sans text-brand-grey-dark">
                       {mode === "register" ? (
                         <>
                           Already have an account?{" "}
                           <button
                             type="button"
                             onClick={() => switchMode("signin")}
-                            className="text-black hover:text-brand-gold underline underline-offset-4 transition-colors"
+                            className="hit-area relative text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
                           >
                             Sign in
                           </button>
@@ -531,7 +518,7 @@ export function AuthModal() {
                           <button
                             type="button"
                             onClick={() => switchMode("register")}
-                            className="text-black hover:text-brand-gold underline underline-offset-4 transition-colors"
+                            className="hit-area relative text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
                           >
                             Create an account
                           </button>
@@ -540,7 +527,7 @@ export function AuthModal() {
                         <button
                           type="button"
                           onClick={() => switchMode("signin")}
-                          className="text-black hover:text-brand-gold underline underline-offset-4 transition-colors"
+                          className="hit-area relative text-brand-ink hover:text-brand-gold-deep underline underline-offset-4 transition-colors"
                         >
                           Back to sign in
                         </button>
@@ -549,7 +536,7 @@ export function AuthModal() {
                   </div>
                 )}
 
-                <p className="mt-7 text-center text-[10px] font-sans text-[#aaa] leading-relaxed">
+                <p className="mt-7 text-center text-[11px] font-sans text-brand-grey-dark leading-relaxed">
                   By continuing you agree to our Terms &amp; Privacy Policy.
                 </p>
               </div>
@@ -565,7 +552,7 @@ function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3">
       <span className="h-px flex-1 bg-brand-ivory-deep" />
-      <span className="text-[10px] font-sans tracking-[0.2em] uppercase text-[#aaa]">{label}</span>
+      <span className="text-[11px] font-sans tracking-[0.2em] uppercase text-brand-grey-dark">{label}</span>
       <span className="h-px flex-1 bg-brand-ivory-deep" />
     </div>
   );

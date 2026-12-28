@@ -24,7 +24,7 @@ export default function SizeGuidePage() {
 
       <div className="mx-auto max-w-[820px] px-6 py-14 lg:px-12 lg:py-20">
         <header>
-          <p className="eyebrow text-brand-gold">House sizing</p>
+          <p className="eyebrow text-brand-gold-deep">House sizing</p>
           <h1 className="display-2 mt-3 text-brand-ink">Find your size</h1>
           <p className="body-copy mt-4 max-w-[58ch]">
             Every figure below is a body measurement taken over undergarments —
@@ -146,7 +146,7 @@ export default function SizeGuidePage() {
                 key={fit.silhouette}
                 className="grid gap-2 border-b border-brand-ink/10 py-5 sm:grid-cols-[160px_1fr] sm:gap-8"
               >
-                <h3 className="font-sans text-[11px] font-medium tracking-[0.18em] uppercase text-brand-gold">
+                <h3 className="font-sans text-[11px] font-medium tracking-[0.18em] uppercase text-brand-gold-deep">
                   {fit.silhouette}
                 </h3>
                 <p className="body-copy">{fit.note}</p>

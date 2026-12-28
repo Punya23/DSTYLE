@@ -73,7 +73,7 @@ export async function makeProduct({ stock = 5, price = 6000, sizes = ["S", "M"],
     [`c${tag}product0000000`, `${name} ${tag}`, `e2e-${tag}`, price, collection.id, visible]
   );
   await sql(
-    `INSERT INTO "ProductImage" (id, "productId", url, "isPrimary") VALUES ($1, $2, '/products/ivory-zardozi-saree.jpg', true)`,
+    `INSERT INTO "ProductImage" (id, "productId", url, "isPrimary") VALUES ($1, $2, '/products/ivory-zardozi-saree/01.jpg', true)`,
     [`c${tag}image00000000`, id]
   );
   const skus = [];

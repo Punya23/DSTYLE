@@ -27,7 +27,7 @@ export default function FaqPage() {
 
       <div className="mx-auto max-w-[820px] px-6 py-14 lg:px-12 lg:py-20">
         <header>
-          <p className="eyebrow text-brand-gold">Customer care</p>
+          <p className="eyebrow text-brand-gold-deep">Customer care</p>
           <h1 className="display-2 mt-3 text-brand-ink">Frequently asked</h1>
           <p className="body-copy mt-4 max-w-[58ch]">
             The questions we are asked most, answered plainly. If yours is not
@@ -65,11 +65,11 @@ export default function FaqPage() {
                     key={faq.question}
                     className="group border-b border-brand-ink/10 [&_summary::-webkit-details-marker]:hidden"
                   >
-                    <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 font-sans text-[14px] leading-relaxed text-brand-ink transition-colors duration-300 hover:text-brand-gold">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 font-sans text-[14px] leading-relaxed text-brand-ink transition-colors duration-300 hover:text-brand-gold-deep">
                       {faq.question}
                       <span
                         aria-hidden
-                        className="relative mt-2 h-3 w-3 shrink-0 text-brand-gold"
+                        className="relative mt-2 h-3 w-3 shrink-0 text-brand-gold-deep"
                       >
                         <span className="absolute top-1/2 left-0 h-px w-3 -translate-y-1/2 bg-current" />
                         <span className="absolute top-0 left-1/2 h-3 w-px -translate-x-1/2 bg-current transition-transform duration-300 group-open:scale-y-0" />

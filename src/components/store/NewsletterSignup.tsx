@@ -38,10 +38,7 @@ export function NewsletterSignup() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 pt-7 border-t border-white/[0.08]">
-      <p className="text-[10px] font-sans font-medium tracking-[0.16em] uppercase text-brand-gold/70 mb-3">
-        Atelier notes
-      </p>
+    <form onSubmit={onSubmit} className="mt-6">
       <div className="flex gap-2">
         <label className="sr-only" htmlFor="newsletter-email">
           Email
@@ -55,7 +52,7 @@ export function NewsletterSignup() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@email.com"
           disabled={status === "saving"}
-          className="min-w-0 flex-1 bg-transparent border border-white/15 px-3 py-2.5 text-[13px] font-sans text-white placeholder:text-white/30 focus:outline-none focus:border-brand-champagne"
+          className="min-h-12 min-w-0 flex-1 border-b border-brand-ivory/50 bg-transparent font-sans text-base text-brand-ivory placeholder:text-brand-ivory/60 focus:border-brand-ivory focus:outline-none"
         />
         {/* Honeypot — bots fill every field; humans never see this. */}
         <input
@@ -69,15 +66,15 @@ export function NewsletterSignup() {
         <button
           type="submit"
           disabled={status === "saving"}
-          className="shrink-0 px-4 py-2.5 text-[10px] font-sans font-medium tracking-[0.16em] uppercase bg-white text-brand-ink hover:bg-brand-champagne transition-colors disabled:opacity-50"
+          className="btn-ivory min-h-12 shrink-0 disabled:opacity-50"
         >
           {status === "saving" ? "…" : "Join"}
         </button>
       </div>
       {message && (
         <p
-          className={`mt-2 text-[11px] font-sans ${
-            status === "error" ? "text-red-300" : "text-brand-champagne/80"
+          className={`mt-2 text-[13px] font-sans ${
+            status === "error" ? "text-brand-rose" : "text-brand-champagne"
           }`}
         >
           {message}

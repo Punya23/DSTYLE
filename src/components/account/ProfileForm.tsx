@@ -101,7 +101,7 @@ export function ProfileForm({ name, phone, email, emailVerified }: ProfileFormPr
       </div>
 
       {formError && <p className="text-xs font-sans text-brand-wine">{formError}</p>}
-      {saved && !formError && <p className="text-xs font-sans text-brand-gold">Saved.</p>}
+      {saved && !formError && <p className="text-xs font-sans text-brand-gold-deep">Saved.</p>}
 
       <Button type="submit" loading={isSubmitting} size="sm">
         Save changes

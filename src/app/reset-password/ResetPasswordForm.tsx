@@ -49,10 +49,10 @@ export function ResetPasswordForm() {
 
   const heading = (title: string, subtitle: string) => (
     <div className="text-center mb-8">
-      <div className="font-display text-2xl tracking-[0.28em] uppercase text-black">Dstyle</div>
+      <div className="font-display text-2xl tracking-[0.28em] uppercase text-brand-ink">Dstyle</div>
       <span className="mx-auto mt-3 mb-4 block h-px w-10 gold-rule-solid opacity-70" />
-      <h1 className="font-display italic text-3xl text-black">{title}</h1>
-      <p className="mt-2 text-[12px] font-sans text-[#888]">{subtitle}</p>
+      <h1 className="font-display italic text-3xl text-brand-ink">{title}</h1>
+      <p className="mt-2 text-[12px] font-sans text-brand-grey-dark">{subtitle}</p>
     </div>
   );
 
@@ -75,7 +75,7 @@ export function ResetPasswordForm() {
     return (
       <div className="border border-brand-ivory-deep bg-white px-8 py-10 text-center">
         {heading("Password updated", "You can now sign in with your new password.")}
-        <div className="mx-auto mb-6 grid place-items-center h-14 w-14 rounded-full bg-brand-gold/10 text-brand-gold">
+        <div className="mx-auto mb-6 grid place-items-center h-14 w-14 rounded-full bg-brand-gold/10 text-brand-gold-deep">
           <CheckCircle2 size={22} strokeWidth={1.5} />
         </div>
         <Button className="w-full" size="lg" onClick={() => openAuth("/account")}>
@@ -83,7 +83,7 @@ export function ResetPasswordForm() {
         </Button>
         <Link
           href="/collections"
-          className="mt-5 block text-[11px] font-sans tracking-luxe uppercase text-[#888] hover:text-black transition-colors"
+          className="mt-5 block text-[11px] font-sans tracking-luxe uppercase text-brand-grey-dark hover:text-brand-ink transition-colors"
         >
           Continue Shopping
         </Link>
@@ -112,7 +112,7 @@ export function ResetPasswordForm() {
           <button
             type="button"
             onClick={() => setShow((v) => !v)}
-            className="absolute right-3 bottom-3 p-1 text-[#a89f92] hover:text-black transition-colors"
+            className="absolute right-3 bottom-3 p-1 text-[#a89f92] hover:text-brand-ink transition-colors"
             aria-label={show ? "Hide password" : "Show password"}
           >
             {show ? <EyeOff size={16} /> : <Eye size={16} />}

@@ -27,10 +27,11 @@ export async function verifyOtpAndGetUser(phone: string, otp: string) {
   const inputHash = crypto.createHash("sha256").update(otp).digest("hex");
   if (inputHash !== record.otpHash) return { ok: false as const, error: "Invalid OTP" };
 
-  // Expired rather than deleted: the row still counts towards the send limit.
+  // Expired rather than deleted: the row still counts towards the send limit. Long
+  // past, not "now": the same code sent twice at once could otherwise pass twice.
   const used = await prisma.otpToken.updateMany({
     where: { id: record.id, expiresAt: { gte: new Date() } },
-    data: { expiresAt: new Date() },
+    data: { expiresAt: new Date(0) },
   });
   if (used.count === 0) return { ok: false as const, error: "OTP expired or not found" };
 

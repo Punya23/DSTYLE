@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { COD } from "@/lib/account";
+import { COD, orderRef } from "@/lib/account";
 import { addressInputSchema, type AddressInput } from "@/lib/address";
 import { auth } from "@/lib/auth";
 import { evaluateCoupon, redeemCoupon } from "@/lib/coupons";
@@ -34,6 +34,8 @@ const schema = z
     expectedTotal: z.number().nonnegative().optional(),
     /** Same key, same order: a double click or a retry never buys twice. */
     idempotencyKey: z.string().uuid().optional(),
+    /** They were told this same bag was just ordered, and want it again. */
+    confirmRepeat: z.boolean().optional(),
   })
   .refine((v) => Boolean(v.addressId) || Boolean(v.address), {
     message: "A delivery address is required",
@@ -98,6 +100,28 @@ const findByKey = (idempotencyKey: string) =>
     select: { id: true, status: true, paymentMethod: true, razorpayOrderId: true, totalAmount: true },
   });
 
+/**
+ * This customer's confirmed order for exactly these pieces, from the last hour.
+ * The key above dies with the page but the bag does not: after a reload, a lost
+ * reply or a phone that closed the tab mid-payment, the same bag is waiting to be
+ * bought a second time.
+ */
+async function findRepeat(userId: string, items: { skuId: string; quantity: number }[]) {
+  const wanted = new Map<string, number>();
+  for (const i of items) wanted.set(i.skuId, (wanted.get(i.skuId) ?? 0) + i.quantity);
+  const recent = await prisma.order.findMany({
+    where: {
+      userId,
+      status: { in: ["PAID", "PACKED", "SHIPPED"] },
+      createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) },
+    },
+    select: { id: true, items: { select: { skuId: true, quantity: true } } },
+  });
+  return recent.find(
+    (o) => o.items.length === wanted.size && o.items.every((i) => wanted.get(i.skuId) === i.quantity)
+  );
+}
+
 /** The answer for an order this key already created. */
 function replay(order: NonNullable<Awaited<ReturnType<typeof findByKey>>>) {
   if (order.status === "CANCELLED") {
@@ -160,6 +184,17 @@ export async function POST(req: NextRequest) {
     // last piece meanwhile, this answers with its order, not with "sold out".
     const earlier = idempotencyKey ? await findByKey(idempotencyKey) : null;
     if (earlier && earlier.status !== "PENDING") return replay(earlier);
+
+    const repeat = parsed.confirmRepeat ? undefined : await findRepeat(userId, items);
+    if (repeat) {
+      return NextResponse.json(
+        {
+          error: `You already ordered exactly this within the last hour (order ${orderRef(repeat.id)}, in My Orders). To buy it a second time, press the button again.`,
+          repeat: true,
+        },
+        { status: 409 }
+      );
+    }
 
     // Stock is validated as part of the quote. Anything short blocks the order
     // so the customer sees a corrected bag before money moves.

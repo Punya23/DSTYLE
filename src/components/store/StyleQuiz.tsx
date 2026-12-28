@@ -189,7 +189,7 @@ export function StyleQuiz() {
               ))}
             </div>
 
-            <p className="text-center text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-3">
+            <p className="text-center text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-3">
               Question {step + 1} of {total}
             </p>
             <h2 className="text-center font-display italic text-3xl sm:text-4xl text-brand-ink mb-9">
@@ -206,7 +206,7 @@ export function StyleQuiz() {
                   <span className="text-[14px] font-sans text-brand-ink">{opt.label}</span>
                   <ArrowRight
                     size={15}
-                    className="text-brand-ink/30 transition-all duration-200 group-hover:text-brand-gold group-hover:translate-x-0.5"
+                    className="text-brand-grey-dark transition-all duration-200 group-hover:text-brand-gold-deep group-hover:translate-x-0.5"
                   />
                 </button>
               ))}
@@ -218,7 +218,7 @@ export function StyleQuiz() {
                   setChosen(chosen.slice(0, -1));
                   setStep(step - 1);
                 }}
-                className="mx-auto mt-8 block text-[11px] font-sans tracking-luxe uppercase text-brand-ink/40 hover:text-brand-ink transition-colors"
+                className="mx-auto mt-8 block text-[11px] font-sans tracking-luxe uppercase text-brand-grey-dark hover:text-brand-ink transition-colors"
               >
                 ← Back
               </button>
@@ -232,7 +232,7 @@ export function StyleQuiz() {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="text-center"
           >
-            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold mb-3">
+            <p className="text-[10px] font-sans tracking-luxe uppercase text-brand-gold-deep mb-3">
               Your Dstyle
             </p>
             <h2 className="font-display italic text-4xl sm:text-5xl text-brand-ink mb-4">
@@ -268,7 +268,7 @@ export function StyleQuiz() {
                       </div>
                       <p className="mt-2 text-[11px] font-sans text-brand-ink leading-tight line-clamp-1">{p.name}</p>
                       {p.skus.length > 0 && (
-                        <p className="text-[11px] font-sans text-brand-gold">
+                        <p className="text-[11px] font-sans text-brand-gold-deep">
                           {formatPrice(Math.min(...p.skus.map((s) => s.price)))}
                         </p>
                       )}
@@ -306,7 +306,7 @@ export function StyleQuiz() {
 
             <button
               onClick={restart}
-              className="mx-auto mt-8 flex items-center gap-2 text-[11px] font-sans tracking-luxe uppercase text-brand-ink/40 hover:text-brand-ink transition-colors"
+              className="mx-auto mt-8 flex items-center gap-2 text-[11px] font-sans tracking-luxe uppercase text-brand-grey-dark hover:text-brand-ink transition-colors"
             >
               <RotateCcw size={12} />
               Retake the quiz

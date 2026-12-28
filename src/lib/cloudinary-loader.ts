@@ -67,6 +67,17 @@ function transform(width: number, quality?: number): string {
   return ["f_auto", quality ? `q_${quality}` : "q_auto:eco", "c_limit", `w_${width}`].join(",");
 }
 
+/**
+ * Scenes, stills and craft close-ups built by `scripts/build-media.mjs`. They are
+ * prepared at fixed widths and served from the app's own CDN, so they cost no
+ * Cloudinary transformations. Only full-bleed scenes have a 2400px step.
+ */
+function atelierUrl(src: string, width: number): string {
+  const steps = /^\/atelier\/(hero|worlds)\/.*-wide$/.test(src) ? [640, 1080, 1600, 2400] : [640, 1080, 1600];
+  const step = steps.find((w) => w >= width) ?? steps[steps.length - 1];
+  return `${src}-${step}.webp`;
+}
+
 interface LoaderArgs {
   src: string;
   width: number;
@@ -74,6 +85,8 @@ interface LoaderArgs {
 }
 
 export default function cloudinaryLoader({ src, width, quality }: LoaderArgs): string {
+  if (src.startsWith("/atelier/")) return atelierUrl(src, width);
+
   // No cloud configured (a fresh clone, or CI): fall back to the raw path so
   // pages still render rather than pointing at `res.cloudinary.com/undefined`.
   if (!CLOUD_NAME) return src;

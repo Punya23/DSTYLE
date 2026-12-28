@@ -19,7 +19,7 @@ export function OrderBill({
           <span>{included ? `(${formatPrice(amount)})` : formatPrice(amount)}</span>
         </div>
       ))}
-      <div className="flex justify-between gap-4 border-t border-brand-ivory-deep pt-2 text-[13px] font-medium text-black">
+      <div className="flex justify-between gap-4 border-t border-brand-ivory-deep pt-2 text-[13px] font-medium text-brand-ink">
         <span>Total</span>
         <span>{formatPrice(Number(order.totalAmount))}</span>
       </div>

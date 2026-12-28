@@ -72,13 +72,13 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         }}
         style={{ backgroundColor: p.bg, color: p.fg, border: `1px solid ${p.bd}`, ...style }}
         className={cn(
-          "inline-flex items-center justify-center font-sans font-medium tracking-[0.18em] uppercase text-xs transition-[background-color,color,border-color,box-shadow,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-brand-ivory disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
+          "inline-flex items-center justify-center font-sans font-medium tracking-[0.14em] sm:tracking-[0.18em] uppercase text-xs transition-[background-color,color,border-color,box-shadow,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-brand-ivory disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
           variant === "ghost" && "hover:underline underline-offset-4 decoration-brand-gold/60",
           variant === "primary" && "hover:shadow-[0_10px_30px_-12px_rgba(11,10,9,0.55)]",
           {
             // min-h-11 keeps the small variant on the 44px touch minimum; its
             // padding alone only reaches ~39px. `md` and `lg` already clear it.
-            "px-5 py-2.5 text-[10px] min-h-11": size === "sm",
+            "px-5 py-2.5 text-[11px] min-h-11": size === "sm",
             "px-7 py-3.5 text-xs": size === "md",
             "px-9 py-4 text-xs": size === "lg",
           },

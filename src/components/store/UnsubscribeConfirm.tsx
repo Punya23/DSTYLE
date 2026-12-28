@@ -38,7 +38,7 @@ export function UnsubscribeConfirm({ token }: { token: string }) {
   if (state === "done") {
     return (
       <div role="status">
-        <p className="eyebrow text-brand-gold">Done</p>
+        <p className="eyebrow text-brand-gold-deep">Done</p>
         <h1 className="display-2 mt-3 text-brand-ink">You are unsubscribed.</h1>
         <p className="body-copy mt-4 max-w-[52ch]">
           You will not receive any more marketing email from us. Order
@@ -62,7 +62,7 @@ export function UnsubscribeConfirm({ token }: { token: string }) {
 
   return (
     <div>
-      <p className="eyebrow text-brand-gold">Newsletter</p>
+      <p className="eyebrow text-brand-gold-deep">Newsletter</p>
       <h1 className="display-2 mt-3 text-brand-ink">Leave the list?</h1>
       <p className="body-copy mt-4 max-w-[52ch]">
         Confirm below and we will stop sending previews, collection drops and

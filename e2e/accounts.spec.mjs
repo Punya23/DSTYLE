@@ -51,10 +51,14 @@ test("guesses sent all at once still stop at five, and a code works once", async
   expect((await one(`SELECT attempts FROM "OtpToken" WHERE phone = $1`, [guessed])).attempts).toBe(5);
   expect((await new Client().post("/api/otp/verify", { phone: guessed, otp: "111111" })).status).toBeGreaterThanOrEqual(400);
 
-  const used = phone();
-  await seed(used, "222222");
-  const both = await Promise.all([1, 2].map(() => new Client().post("/api/otp/verify", { phone: used, otp: "222222" })));
-  expect(both.filter((r) => r.status === 200)).toHaveLength(1);
+  // Again and again: the gap between two uses of one code is a millisecond wide.
+  for (let i = 0; i < 20; i++) {
+    const used = phone();
+    await sql(`INSERT INTO "User" (id, phone, "updatedAt") VALUES ('c' || md5(random()::text), $1, now())`, [used]);
+    await seed(used, "222222");
+    const all = await Promise.all([1, 2, 3, 4].map(() => new Client().post("/api/otp/verify", { phone: used, otp: "222222" })));
+    expect(all.filter((r) => r.status === 200)).toHaveLength(1);
+  }
 });
 
 test("tracking needs the real reference and email, not wildcards", async () => {

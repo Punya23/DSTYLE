@@ -32,6 +32,14 @@ function safeImageSrc(url: string | null | undefined): string | null {
   }
 }
 
+/**
+ * The static HTML holds every piece, so a filtered link would first paint the
+ * whole catalogue and then jump. This runs while the page is still being parsed
+ * and keeps the grid invisible (space reserved) until the filter is applied. The
+ * timeout is the way out if hydration never happens.
+ */
+const SEEDING = `if(/[?&](tags|size|color|fabric|price|stock|sort)=/.test(location.search)){var d=document.documentElement.dataset;d.seeding="";setTimeout(function(){delete d.seeding},2500)}`;
+
 export interface Crumb {
   label: string;
   /** Omit on the current page — it renders as plain text with aria-current. */
@@ -61,7 +69,9 @@ export function CollectionHero({
   const onImage = src !== null;
 
   return (
-    <section className="relative w-full h-[clamp(200px,30vw,360px)] overflow-hidden bg-brand-ivory-deep">
+    <>
+    <script dangerouslySetInnerHTML={{ __html: SEEDING }} />
+    <section className="relative w-full h-[clamp(240px,34vw,460px)] overflow-hidden bg-brand-ivory-deep">
       {onImage ? (
         <>
           <Image
@@ -70,13 +80,13 @@ export function CollectionHero({
             fill
             priority
             sizes="100vw"
-            className="object-cover object-center"
+            className="object-cover object-[50%_22%]"
           />
           {/* Soft ink scrim — enough contrast for the title, not so much that
               the banner reads as a dark block. */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-brand-ink/75 via-brand-ink/30 to-brand-ink/10"
+            className="absolute inset-0 bg-gradient-to-t from-brand-ink/90 via-brand-ink/55 to-brand-ink/15"
           />
         </>
       ) : (
@@ -96,7 +106,7 @@ export function CollectionHero({
                   {i > 0 && (
                     <span
                       aria-hidden="true"
-                      className={onImage ? "text-brand-white/45" : "text-brand-grey-dark/60"}
+                      className={onImage ? "text-brand-white/70" : "text-brand-grey-dark/60"}
                     >
                       /
                     </span>
@@ -107,8 +117,8 @@ export function CollectionHero({
                       className={cn(
                         "transition-colors",
                         onImage
-                          ? "text-brand-white/70 hover:text-brand-champagne"
-                          : "text-brand-grey-dark hover:text-brand-gold"
+                          ? "text-brand-white/85 hover:text-brand-champagne"
+                          : "text-brand-grey-dark hover:text-brand-gold-deep"
                       )}
                     >
                       {crumb.label}
@@ -116,7 +126,7 @@ export function CollectionHero({
                   ) : (
                     <span
                       aria-current={last ? "page" : undefined}
-                      className={onImage ? "text-brand-champagne" : "text-brand-gold"}
+                      className={onImage ? "text-brand-champagne" : "text-brand-gold-deep"}
                     >
                       {crumb.label}
                     </span>
@@ -131,10 +141,9 @@ export function CollectionHero({
           <p className={cn("eyebrow mb-1.5", onImage && "eyebrow-light")}>{eyebrow}</p>
         )}
 
-        {/* Upright, never italic — italic is reserved for the hero and brand story. */}
         <h1
           className={cn(
-            "display-2 not-italic text-balance",
+            "display-1 text-balance",
             onImage ? "text-brand-white" : "text-brand-ink"
           )}
         >
@@ -144,8 +153,8 @@ export function CollectionHero({
         {description && (
           <p
             className={cn(
-              "mt-2 max-w-[62ch] text-[12px] sm:text-[13px] font-sans leading-relaxed line-clamp-2 text-pretty",
-              onImage ? "text-brand-white/80" : "text-brand-ink-soft"
+              "mt-3 max-w-[62ch] text-[14px] sm:text-[15px] font-sans leading-relaxed line-clamp-2 text-pretty",
+              onImage ? "text-brand-white/95" : "text-brand-ink-soft"
             )}
           >
             {description}
@@ -153,5 +162,6 @@ export function CollectionHero({
         )}
       </div>
     </section>
+    </>
   );
 }

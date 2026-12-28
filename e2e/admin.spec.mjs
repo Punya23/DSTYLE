@@ -53,7 +53,7 @@ test("a new product is live on the home, collection and product pages at once", 
   const res = await admin.post("/api/admin/products", {
     name: "Live Check", slug, description: "x", basePrice: 5000, mrp: 6000, collectionId: collection.id, tags: ["new"],
     skus: [{ size: "M", price: 5000, stock: 1, skuCode: slug }],
-    images: [{ url: "/products/ivory-zardozi-saree.jpg", sortOrder: 0, isPrimary: true }],
+    images: [{ url: "/products/ivory-zardozi-saree/01.jpg", sortOrder: 0, isPrimary: true }],
   });
   expect(res.status, res.text).toBe(201);
   for (const path of ["/", "/collections", "/collections/pret"]) await sees(path, slug).toBe(true);

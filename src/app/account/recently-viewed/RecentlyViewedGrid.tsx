@@ -35,7 +35,7 @@ export function RecentlyViewedGrid() {
           <button
             onClick={clear}
             disabled={clearing}
-            className="text-[11px] font-sans tracking-luxe uppercase text-[#888888] transition-colors hover:text-brand-wine disabled:opacity-50"
+            className="text-[11px] font-sans tracking-luxe uppercase text-brand-grey-dark transition-colors hover:text-brand-wine disabled:opacity-50"
           >
             {clearing ? "Clearing..." : "Clear History"}
           </button>

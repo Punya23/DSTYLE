@@ -1,251 +1,101 @@
-import { BrandStory } from "@/components/store/BrandStory";
-import { CampaignBand } from "@/components/store/CampaignBand";
-import { CategoryTiles, type CategoryTile } from "@/components/store/CategoryTiles";
-import { HeroSection } from "@/components/store/HeroSection";
-import { ProductRail } from "@/components/store/ProductRail";
-import { StatementBand } from "@/components/store/StatementBand";
-import { COLLECTION_BANNERS } from "@/data/demo-assets";
+import { CraftFeature, type CraftPiece } from "@/components/home/CraftFeature";
+import { DstyleBox } from "@/components/home/DstyleBox";
+import { House } from "@/components/home/House";
+import { MadeForYou } from "@/components/home/MadeForYou";
+import { Making } from "@/components/home/Making";
+import { NewArrivals } from "@/components/home/NewArrivals";
+import { OccasionIndex, type Occasion } from "@/components/home/OccasionIndex";
+import { Opening } from "@/components/home/Opening";
+import { ShopTheLook } from "@/components/home/ShopTheLook";
+import { Worlds, hasRoom, type World } from "@/components/home/Worlds";
+import { CRAFT, craftImage } from "@/data/craft";
 import { POC_PRODUCTS } from "@/data/poc-products";
-import { prisma } from "@/lib/prisma";
+import { getCollectionsData } from "@/lib/collections";
+import { fromPrice } from "@/lib/inventory";
 import type { Product } from "@/types";
 
 // Re-generate the homepage at most once a minute so newly-featured products
 // (added via the admin panel) appear without a redeploy, while staying fast.
 export const revalidate = 60;
 
-/** How many cards a collection needs before it earns its own rail. */
-const MIN_RAIL_PRODUCTS = 3;
-/** Two collection rails max — past that the page stops being a storefront. */
-const MAX_COLLECTION_RAILS = 2;
-/** One pull, sliced in memory. Comfortably covers every rail on the page. */
-const PRODUCT_POOL = 48;
-const RAIL_SIZE = 12;
+/** The garment standing in the hero courtyard. */
+const HERO_LOOK = "gold-zardozi-bridal-lehenga";
 
-/** Shown when the database is unreachable, alongside POC_PRODUCTS. */
-const FALLBACK_TILES: CategoryTile[] = [
-  { id: "c1", name: "Bridal", slug: "bridal" },
-  { id: "c2", name: "Festive", slug: "festive" },
-  { id: "c3", name: "Cocktail", slug: "cocktail" },
-  { id: "c4", name: "Pret", slug: "pret" },
-].map((c) => ({ ...c, image: COLLECTION_BANNERS[c.slug] ?? null }));
+/** Studied on the homepage, in this order; any that are unpublished drop out. */
+const CRAFT_PIECES = ["gold-zardozi-bridal-lehenga", "champagne-rose-embellished-set", "royal-blue-embellished-saree", "sage-pearl-coord", "citrine-floral-anarkali-set"];
 
-interface HomeData {
-  tiles: CategoryTile[];
-  newIn: Product[];
-  featured: Product[];
-  collectionRails: { tile: CategoryTile; products: Product[] }[];
-}
+/** Which real close-up waits behind the cloth for each occasion. */
+const OCCASION_DETAIL: Record<string, { slug: string; id: string }> = {
+  bridal: { slug: "champagne-rose-embellished-set", id: "bustier" },
+  festive: { slug: "citrine-floral-anarkali-set", id: "threadwork" },
+  cocktail: { slug: "royal-blue-embellished-saree", id: "buti" },
+  pret: { slug: "peach-striped-embroidered-set", id: "frill" },
+};
 
-function fetchHomeRecords() {
-  return Promise.all([
-    prisma.collection.findMany({
-      where: { isVisible: true },
-      orderBy: { sortOrder: "asc" },
-      // No `description` — the homepage tiles and rails are headline-only, so
-      // the long-form collection copy is never read here.
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        bannerImage: true,
-      },
-    }),
-    prisma.product.findMany({
-      where: { isVisible: true },
-      take: PRODUCT_POOL,
-      include: {
-        // `ProductCard` only ever reads the primary image plus one non-video
-        // secondary (for the hover swap) — see its `images.find(...)` calls.
-        // Pulling every image for up to 48 products fetched rows this page
-        // never renders; `/api/products` already caps at the same number.
-        images: { orderBy: { sortOrder: "asc" }, take: 2 },
-        skus: true,
-        collection: { select: { id: true, name: true, slug: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
-}
-
-type RawProduct = Awaited<ReturnType<typeof fetchHomeRecords>>[1][number];
-
-/** Prisma hands back `Decimal` for every money column; the UI wants numbers. */
-function toProduct(p: RawProduct): Product {
-  return {
-    ...p,
-    basePrice: Number(p.basePrice),
-    mrp: p.mrp == null ? null : Number(p.mrp),
-    skus: p.skus.map((s) => ({
-      ...s,
-      price: Number(s.price),
-      mrp: s.mrp == null ? null : Number(s.mrp),
-    })),
-  };
-}
-
-/**
- * Everything the homepage renders, in two queries. The rails are slices of a
- * single product pull rather than a query each — at this catalogue size the
- * round-trips cost more than the rows do.
- */
-async function getHomeData(): Promise<HomeData> {
-  const [collections, rawProducts] = await fetchHomeRecords();
-  const products = rawProducts.map(toProduct);
-
-  const tiles: CategoryTile[] = collections.map((c) => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    image: c.bannerImage ?? COLLECTION_BANNERS[c.slug] ?? null,
-  }));
-
-  // A product may only appear in ONE rail. Beyond the merchandising argument,
-  // `<ProductCard>` names its view transition `product-<id>`, and two live
-  // elements sharing a transition name silently disables View Transitions for
-  // the whole page — so a duplicate across rails is a functional bug, not just
-  // a repeat. Rails claim in priority order: New In, then featured, then
-  // collections.
-  const claimed = new Set<string>();
-  const claim = (pool: Product[]) => {
-    const out: Product[] = [];
-    for (const p of pool) {
-      if (out.length >= RAIL_SIZE) break;
-      if (claimed.has(p.id)) continue;
-      claimed.add(p.id);
-      out.push(p);
-    }
-    return out;
-  };
-
-  // Merchandised "new" wins; without it the newest arrivals are the honest answer.
-  const tagged = products.filter((p) => p.tags.includes("new"));
-  const newIn = claim(tagged.length > 0 ? tagged : products);
-
-  const featured = claim(products.filter((p) => p.isFeatured));
-
-  // Rail order follows the collection sortOrder, so merchandisers keep control
-  // of which two worlds get the space.
-  const collectionRails = tiles
-    .map((tile) => ({
-      tile,
-      products: claim(products.filter((p) => p.collection?.slug === tile.slug)),
-    }))
-    .filter((rail) => rail.products.length >= MIN_RAIL_PRODUCTS)
-    .slice(0, MAX_COLLECTION_RAILS);
-
-  return { tiles, newIn, featured, collectionRails };
-}
-
-function getFallbackData(): HomeData {
-  // Same one-rail-per-product rule as the live path — a duplicated card would
-  // break View Transitions here too.
-  const seen = new Set<string>();
-  const claim = (pool: Product[]) => {
-    const out: Product[] = [];
-    for (const p of pool) {
-      if (out.length >= RAIL_SIZE) break;
-      if (seen.has(p.id)) continue;
-      seen.add(p.id);
-      out.push(p);
-    }
-    return out;
-  };
-
-  const tagged = POC_PRODUCTS.filter((p) => p.tags.includes("new"));
-  return {
-    tiles: FALLBACK_TILES,
-    newIn: claim(tagged.length > 0 ? tagged : POC_PRODUCTS),
-    featured: claim(POC_PRODUCTS.filter((p) => p.isFeatured)),
-    collectionRails: [],
-  };
-}
+const FALLBACK_COLLECTIONS = [
+  { slug: "bridal", name: "Bridal" },
+  { slug: "festive", name: "Festive" },
+  { slug: "cocktail", name: "Cocktail" },
+  { slug: "pret", name: "Pret" },
+];
 
 export default async function HomePage() {
-  let data = getFallbackData();
+  const live = await getCollectionsData();
+  // `getCollectionsData` answers with nothing when the database is unreachable;
+  // the demo catalogue stands in so the page is never an empty shell.
+  const products: Product[] = live.products.length > 0 ? live.products : POC_PRODUCTS;
+  const collections = live.collections.length > 0 ? live.collections : FALLBACK_COLLECTIONS;
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
 
-  try {
-    const live = await getHomeData();
-    // An empty catalogue reads as a broken store, so the demo one stands in;
-    // real collections still win the tile row even when no product is visible.
-    if (live.newIn.length > 0 || live.featured.length > 0) data = live;
-    else if (live.tiles.length > 0) data = { ...data, tiles: live.tiles };
-  } catch {
-    // DB not connected — the POC catalogue above renders instead of a 500.
-  }
+  const worlds: World[] = collections.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    products: products
+      .filter((p) => p.collection?.slug === c.slug)
+      .sort((a, b) => fromPrice(b.skus) - fromPrice(a.skus)),
+  }));
+
+  const occasions: Occasion[] = worlds
+    .filter((w) => w.products.length > 0)
+    .map((w) => {
+      const pick = OCCASION_DETAIL[w.slug];
+      const piece = pick && bySlug.get(pick.slug);
+      const point = pick && CRAFT[pick.slug]?.points.find((x) => x.id === pick.id);
+      return {
+        slug: w.slug,
+        name: w.name,
+        href: hasRoom(w.slug) ? `#${w.slug}` : `/collections/${w.slug}`,
+        count: w.products.length,
+        from: Math.min(...w.products.map((p) => fromPrice(p.skus))),
+        detail: piece && point ? { src: craftImage(pick.slug, pick.id), alt: `${piece.name}, ${point.label.toLowerCase()}`, piece: piece.name } : null,
+      };
+    });
+
+  // Merchandised "new" wins; without it the newest pieces are the honest answer.
+  // This is the only place on the page that uses `ProductCard`, whose
+  // view-transition name must be unique per page.
+  const tagged = products.filter((p) => p.tags.includes("new"));
+  const arrivals = (tagged.length > 0 ? tagged : products.slice(0, 7)).toSorted((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
+
+  const studies: CraftPiece[] = CRAFT_PIECES.flatMap((slug) => {
+    const p = bySlug.get(slug);
+    return p ? [{ slug, name: p.name, price: fromPrice(p.skus), material: p.material }] : [];
+  });
+
+  const hero = bySlug.get(HERO_LOOK);
 
   return (
     <>
-      <HeroSection
-        headline="The House of Dstyle"
-        subline="Indian Couture · Bridal · Festive · Pret"
-      />
-
-      {/* Section copy is deliberately eyebrow + headline only. Every sentence
-          that used to sit under these titles said what the photographs
-          underneath already say. */}
-      <CategoryTiles
-        tiles={data.tiles}
-        eyebrow="Curated worlds"
-        title="Shop by occasion"
-        href="/collections"
-        linkLabel="All collections"
-        className="bg-brand-paper"
-      />
-
-      <ProductRail
-        products={data.newIn}
-        eyebrow="Just landed"
-        title="New in"
-        href="/collections?tags=new"
-        className="bg-brand-paper pt-0"
-      />
-
-      {/* Full-bleed break — a rail of small cards on either side of it reads
-          as inventory; one uninterrupted photograph between them is what
-          keeps the page from reading as an empty list. */}
-      <CampaignBand
-        src="/products/gold-zardozi-bridal-lehenga/02.jpg"
-        alt="Champagne pleated bridal lehenga with hand-embellished bodice"
-        focalPoint="50% 5%"
-        eyebrow="The Bridal Edit"
-        label="Heirloom Gold"
-        href="/collections?collection=bridal"
-      />
-
-      <ProductRail
-        products={data.featured}
-        eyebrow="Curated for you"
-        title="The Edit"
-        href="/collections"
-        className="bg-brand-ivory"
-      />
-
-      {data.collectionRails.map((rail, i) => (
-        <ProductRail
-          key={rail.tile.id}
-          products={rail.products}
-          eyebrow="The collection"
-          title={rail.tile.name}
-          href={`/collections/${rail.tile.slug}`}
-          className={i % 2 === 0 ? "bg-brand-paper" : "bg-brand-ivory"}
-        />
-      ))}
-
-      <CampaignBand
-        src="/products/teal-mirror-drape/01.jpg"
-        alt="Deep emerald mirror-work jumpsuit against a terracotta backdrop"
-        focalPoint="50% 5%"
-        eyebrow="Evening Hours"
-        label="Cocktail Hour"
-        href="/collections?collection=cocktail"
-      />
-
-      <StatementBand />
-
-      {/* Closing beat — the one place a contained (not full-bleed) editorial
-          photo belongs: after the last rail, so the page ends on the house's
-          own story rather than another row of cards. */}
-      <BrandStory />
+      <Opening look={hero ? { name: hero.name, slug: hero.slug, price: fromPrice(hero.skus) } : null} />
+      <OccasionIndex occasions={occasions} />
+      <Worlds worlds={worlds} />
+      <NewArrivals products={arrivals} />
+      <CraftFeature pieces={studies} />
+      <Making />
+      <House />
+      <MadeForYou />
+      <ShopTheLook products={products} />
+      <DstyleBox />
     </>
   );
 }

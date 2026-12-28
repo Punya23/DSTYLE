@@ -111,10 +111,14 @@ test.describe("booking", () => {
   test("three unpaid cash orders per customer, then online only", async () => {
     const user = await signedIn();
     const { skus: [sku] } = await makeProduct({ stock: 20 });
-    const results = await Promise.all([1, 2, 3, 4, 5].map(() => place(user, [[sku.id]])));
+    const results = await Promise.all([1, 2, 3, 4, 5].map(() => place(user, [[sku.id]], { confirmRepeat: true })));
     expect(results.filter((r) => r.status === 200)).toHaveLength(3);
     expect(await stockOf(sku.id)).toBe(17);
-    expect((await place(user, [[sku.id]], razorpay)).status).toBe(200);
+    // Asked first: it is the same bag as an order minutes old.
+    const again = await place(user, [[sku.id]], razorpay);
+    expect([again.status, again.json.repeat]).toEqual([409, true]);
+    expect((await place(user, [[sku.id, 2]], razorpay)).status).toBe(200); // a different bag is not a repeat
+    expect((await place(user, [[sku.id]], { ...razorpay, confirmRepeat: true })).status).toBe(200);
   });
 
   test("needs a sign-in and a valid address", async () => {
@@ -280,7 +284,7 @@ test.describe("cancelling", () => {
     await status(admin, json.orderId, "PACKED");
     await status(admin, json.orderId, "SHIPPED");
     expect((await user.post(`/api/account/orders/${json.orderId}/cancel`)).status).toBe(409);
-    const old = await place(user, [[sku.id]]);
+    const old = await place(user, [[sku.id]], { confirmRepeat: true });
     await sql(`UPDATE "Order" SET "createdAt" = (now() at time zone 'utc') - interval '25 hours' WHERE id = $1`, [old.json.orderId]);
     expect((await user.post(`/api/account/orders/${old.json.orderId}/cancel`)).status).toBe(409);
     expect(await stockOf(sku.id)).toBe(7);

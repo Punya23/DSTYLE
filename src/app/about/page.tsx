@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { ImagesSlider } from "@/components/ui/aceternity/images-slider";
-import { ABOUT_HERO_IMAGES } from "@/data/demo-assets";
+import { AppointmentButton } from "@/components/store/AppointmentButton";
+import { craftImage } from "@/data/craft";
+import { COMPANY } from "@/lib/company";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,108 +13,75 @@ export const metadata: Metadata = pageMetadata({
   path: "/about",
 });
 
+/**
+ * Every statement here is either the house's own (its site copy and its public
+ * profile) or visible in the photograph beside it. Training, dyes, size ranges
+ * and founding dates were removed from this page because the catalogue doesn't
+ * support them; put them back only with something to stand on.
+ */
+const WORK = [
+  { slug: "gold-zardozi-bridal-lehenga", id: "yoke", title: "Embroidery", body: "Beads, cord, sequins and gold thread, worked into raised leaves on the yoke of a bridal skirt." },
+  { slug: "champagne-rose-embellished-set", id: "bustier", title: "Embellishment", body: "Set stones and beaded lattice on a bustier made to be looked at closely." },
+  { slug: "teal-mirror-drape", id: "waist", title: "Cut", body: "One seam at the waist. Where the cloth is enough, it is left alone." },
+];
+
 export default function AboutPage() {
   return (
-    <div className="pt-[72px]">
-      {/* Hero */}
-      <div className="relative h-[55vh] min-h-[420px] overflow-hidden bg-brand-ink">
-        <ImagesSlider
-          images={ABOUT_HERO_IMAGES}
-          priority
-          direction="up"
-          className="h-full w-full"
-          overlayClassName="media-scrim"
-        >
-          <div className="absolute inset-x-0 bottom-0 px-6 lg:px-12 pb-14">
-            <p className="text-[11px] font-sans tracking-luxe uppercase text-brand-champagne mb-4">
-              Est. Mumbai, India
+    <div className="bg-brand-ivory pt-[var(--chrome-h,100px)] sm:pt-[var(--chrome-h,112px)]">
+      <header className="grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+        <div className="flex flex-col justify-end px-5 py-14 sm:px-8 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-24">
+          <h1 className="display-1 text-brand-ink">
+            The House <span className="italic">of</span> Dstyle
+          </h1>
+          <p className="mt-6 max-w-[44ch] font-sans text-[17px] leading-relaxed text-brand-ink-soft">
+            Dstyle was born from a simple belief: that Indian women deserve fashion that honours their heritage while celebrating who they are today.
+          </p>
+        </div>
+        <div className="relative aspect-[4/5] lg:aspect-auto lg:min-h-[80svh]">
+          <Image src="/atelier/worlds/bridal-tall" alt="Tassel-Work Lehenga in a candlelit palace hall" fill loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 46vw, 100vw" className="object-cover" />
+        </div>
+      </header>
+
+      <section className="px-5 py-16 sm:px-8 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-28">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20">
+          <p className="font-display text-[clamp(1.8rem,3.6vw,3.2rem)] leading-[1.12] text-brand-ink italic text-balance">
+            &ldquo;Fashion is not just what you wear. It is how you carry your story.&rdquo;
+          </p>
+          <div className="space-y-5 font-sans text-[16px] leading-relaxed text-brand-ink-soft">
+            <p>
+              The house is led by its founder and designer, Dipti Shah, in {COMPANY.locality}. Its collections run from bridal couture to everyday pret, for women who can wear a lehenga to a wedding and own the room, and carry the same confidence in a simple kurta.
             </p>
-            <h1 className="font-display italic text-5xl lg:text-7xl text-white leading-tight text-balance">
-              The House of Dstyle
-            </h1>
+            <p>
+              Pieces are made in small quantities. Stock is counted size by size, and what each page shows is what we have.
+            </p>
           </div>
-        </ImagesSlider>
-      </div>
-
-      {/* Story */}
-      <div className="px-6 lg:px-12 py-20 lg:py-28 bg-brand-ivory">
-        <div className="max-w-[700px] mx-auto space-y-8">
-          <p className="font-display italic text-3xl lg:text-4xl text-black leading-snug text-balance">
-            &ldquo;Fashion is not just what you wear — it is how you carry your
-            story.&rdquo;
-          </p>
-          <span className="block h-px w-16 gold-rule-solid opacity-60" />
-          <p className="font-sans text-[14px] text-[#666] leading-relaxed">
-            Dstyle was born from a simple belief: that Indian women deserve
-            fashion that honours their heritage while celebrating who they are
-            today. Founded by designer Dipti Shah, every Dstyle piece is a
-            meditation on craft — hand-embroidered threads, hand-dyed fabrics,
-            and silhouettes shaped by hours of dedication.
-          </p>
-          <p className="font-sans text-[14px] text-[#666] leading-relaxed">
-            From our bridal couture to our everyday pret, we design for women
-            who move between worlds — who can wear a lehenga to a wedding and
-            own the room, and who carry the same confidence in a simple kurta
-            at a Sunday market.
-          </p>
-          <p className="font-sans text-[14px] text-[#666] leading-relaxed">
-            Our atelier is based in Mumbai. Every collection is produced in
-            small quantities, because we believe that true luxury means
-            something made thoughtfully, not in millions.
-          </p>
         </div>
-      </div>
+      </section>
 
-      {/* Values */}
-      <div
-        id="the-atelier"
-        className="scroll-mt-24 px-6 lg:px-12 py-16 lg:py-24 bg-white border-y border-brand-ivory-deep"
-      >
-        <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-12">
-          {[
-            {
-              number: "01",
-              title: "Craft",
-              body: "Each piece is hand-finished by artisans trained for years in traditional Indian embroidery and weaving.",
-            },
-            {
-              number: "02",
-              title: "Sustainability",
-              body: "We produce in small batches, use natural dyes wherever possible, and avoid fast fashion timelines.",
-            },
-            {
-              number: "03",
-              title: "Inclusivity",
-              body: "Our size range runs XS to XXL. Every collection is designed on diverse body types from sketch to final fitting.",
-            },
-          ].map((v) => (
-            <div key={v.title}>
-              <span className="font-display italic text-4xl text-gold-gradient leading-none">
-                {v.number}
-              </span>
-              <h3 className="font-display italic text-2xl text-black mt-3 mb-3">
-                {v.title}
-              </h3>
-              <p className="font-sans text-[13px] text-[#666] leading-relaxed">
-                {v.body}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* CTA */}
-      <div className="px-6 lg:px-12 py-20 lg:py-28 text-center bg-brand-ivory">
-        <p className="text-[11px] font-sans tracking-luxe uppercase text-brand-gold mb-3">
-          The Collections
-        </p>
-        <h2 className="font-display italic text-4xl lg:text-5xl text-black mb-8">
-          Ready to explore?
+      <section id="the-atelier" aria-labelledby="atelier-title" className="scroll-mt-24 bg-brand-wine px-5 py-16 text-brand-ivory sm:px-8 lg:px-[clamp(1.25rem,5vw,5rem)] lg:py-28">
+        <h2 id="atelier-title" className="display-1">
+          The Atelier
         </h2>
-        <Link href="/collections">
-          <Button size="lg">Browse Collections</Button>
-        </Link>
-      </div>
+        <ul className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-6 lg:mt-16 lg:gap-10">
+          {WORK.map((w) => (
+            <li key={w.id}>
+              <Link href={`/products/${w.slug}#craft`} className="group block">
+                <span className="relative block aspect-[4/5] overflow-hidden">
+                  <Image src={craftImage(w.slug, w.id)} alt="" fill sizes="(min-width: 640px) 33vw, 100vw" className="object-cover transition-transform duration-[1400ms] ease-lux group-hover:scale-[1.04] motion-reduce:transition-none" />
+                </span>
+                <span className="mt-4 block font-display text-[1.7rem]">{w.title}</span>
+              </Link>
+              <p className="mt-1.5 max-w-[38ch] font-sans text-[15px] leading-relaxed text-brand-ivory/85">{w.body}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-16">
+          <AppointmentButton className="btn-ivory">Book an appointment</AppointmentButton>
+          <Link href="/collections" className="link-quiet">
+            Browse the collections
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

@@ -16,11 +16,11 @@ export function AccountSection({
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-black">
+          <h2 className="text-[11px] font-sans font-semibold tracking-luxe uppercase text-brand-ink">
             {title}
           </h2>
           {description && (
-            <p className="mt-1.5 text-[12px] font-sans text-[#888888]">{description}</p>
+            <p className="mt-1.5 text-[12px] font-sans text-brand-grey-dark">{description}</p>
           )}
         </div>
         {action}
@@ -42,11 +42,11 @@ export function EmptyState({
 }) {
   return (
     <div className="border border-brand-ivory-deep bg-white py-16 text-center">
-      <p className="mb-4 font-display italic text-3xl text-[#888888]">{title}</p>
+      <p className="mb-4 font-display italic text-3xl text-brand-grey-dark">{title}</p>
       {ctaHref && ctaLabel && (
         <Link
           href={ctaHref}
-          className="link-reveal text-[11px] font-sans tracking-luxe uppercase text-black transition-colors hover:text-brand-gold"
+          className="link-reveal text-[11px] font-sans tracking-luxe uppercase text-brand-ink transition-colors hover:text-brand-gold-deep"
         >
           {ctaLabel}
         </Link>
